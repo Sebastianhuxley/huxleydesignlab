@@ -2733,6 +2733,19 @@ function plinthStyle(r,d,it,g,IM){if(it.type==='panelling'||!IM.plinth)return;co
     n.geometry=new THREE.BoxGeometry(x1-x0,h,dep);n.position.set((x0+x1)/2-off.x,b.min.y+h/2-off.y,z0+dep/2-off.z);n.material=IM.paint;
     if(mode==='skirting'){const m=moulding(g,'skirt',x1-x0,skH,0.022,(x0+x1)/2,0,zF-0.006,paint);m.userData.plinth=1;ends.push([x0,zF],[x1,zF])}});
   if(mode==='skirting'&&ends.length){ends.sort((a,b)=>a[0]-b[0]);[[ends[0],-1],[ends[ends.length-1],1]].forEach(([[x,zF],dir])=>{const zb=0.03,zf=zF+0.016;if(zf-zb<0.05)return;const m=moulding(g,'skirt',zf-zb,skH,0.022,0,0,0,paint);m.rotation.y=dir*Math.PI/2;m.position.set(x,0,(zb+zf)/2);m.userData.plinth=1})}}
+/* a full-height piece runs up to the underside of the room's cornice, and the cornice is carried across its front and round its exposed ends, as a joiner would fit it */
+function coveDrop(r){return r.coving.present?r.coving.size*({ogee:1.22,stepped:1.08,victorian:1.34}[r.coving.style]||1):0}
+function carryCorn(r,it){if(!r.coving.present||it.type==='panelling'||(it.elev||0)>0.02||it.carry===false)return false;if(!['joinery','wardrobe','tall','shelving'].includes(it.type))return false;return it.height>=r.h-coveDrop(r)-0.12}
+function corniceAcross(r,it,g){const drop=coveDrop(r),s=r.coving.size,m=mat(r.coving.colour,{roughness:.8,side:THREE.DoubleSide}),top=r.h-drop;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert();
+  let x0=1e9,x1=-1e9,zF=0;g.traverse(n=>{if(!n.isMesh||n.userData.plinth)return;if(!n.geometry.boundingBox)n.geometry.computeBoundingBox();const b=n.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,n.matrixWorld));if(b.max.y<top-0.6)return;x0=Math.min(x0,b.min.x);x1=Math.max(x1,b.max.x);if(b.max.x-b.min.x>0.15)zF=Math.max(zF,b.max.z)});
+  if(!(x1>x0)||zF<0.1)return;
+  const fill=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,drop+0.01,zF),mat(r.coving.colour,{roughness:.85}));fill.position.set((x0+x1)/2,top+(drop+0.01)/2-0.005,zF/2);g.add(fill);
+  /* mitred corners: each run's end is cut at 45°, so the front and the returns meet cleanly */
+  const mitre=(me,at,fn)=>{const P=me.geometry.attributes.position;for(let i=0;i<P.count;i++){if(Math.abs(P.getX(i)-at)<1e-3)P.setX(i,fn(P.getZ(i)))}P.needsUpdate=true;me.geometry.computeBoundingBox();me.geometry.computeBoundingSphere()};
+  cove(g,x0,x1-x0,r.h,s,zF,m,r.coving.style);{const me=g.children[g.children.length-1];mitre(me,x1,z=>x1+(z-zF));mitre(me,x0,z=>x0-(z-zF))}
+  const gl=new THREE.Group();gl.rotation.y=-Math.PI/2;gl.position.set(x0,0,0);g.add(gl);cove(gl,0,zF,r.h,s,0,m,r.coving.style);mitre(gl.children[0],zF,z=>zF+z);
+  const gr=new THREE.Group();gr.rotation.y=Math.PI/2;gr.position.set(x1,0,0);g.add(gr);cove(gr,-zF,zF,r.h,s,0,m,r.coving.style);mitre(gr.children[0],-zF,z=>-zF-z);
+  g.traverse(n=>{if(n.isMesh&&n.material===m){n.castShadow=true;n.receiveShadow=true}})}
 var PLH=null;function plH(v){return PLH?Math.max(v,PLH):v}
 var ppAt=null,ppScope='room';function openPlinthPop(x,y){{const c=selItem();ppScope=c&&c.it.plinth?'piece':'room'}[[hpop,closeHandlePop],[fpop,closeFrontPop],[rpop,closeRailPop]].forEach(([p,f])=>{if(!p.hidden)f()});ppAt={x,y};tpAt={x,y};renderPlinthPop()}
 function renderPlinthPop(){const c=selItem();if(!c){tpop.hidden=true;return}const cur=plinthMode(c.r,c.d,c.it),st=tpop.scrollTop;tpop.dataset.mode='plinth';
@@ -2848,8 +2861,9 @@ function buildDesign(){
         const trim={lo:false,hi:false};if(it.wall==='E'||it.wall==='W'){[['lo','N'],['hi','S']].forEach(([k,pw])=>{if(k==='lo'?it.offset-it.width/2>0.03:it.offset+it.width/2<L0-0.03)return;const Lp=wallLen(r,pw),cx=it.wall==='W'?0:Lp;
           if(d.items.some(o=>o.type==='panelling'&&o.wall===pw&&o.height>=it.height-0.01&&Math.abs((pw==='N'?0:0)+0)<1&&o.offset-o.width/2<=cx+0.03&&o.offset+o.width/2>=cx-0.03))trim[k]=true})}
         itG=Object.assign({},itG,{_cuts:cuts,_ext:F.flip?{l:ext.hi,r:ext.lo}:{l:ext.lo,r:ext.hi},_trim:F.flip?{l:trim.hi,r:trim.lo}:{l:trim.lo,r:trim.hi}})}
+      const CARRY=(()=>{try{return carryCorn(r,it)}catch(e){return false}})();if(CARRY)itG=Object.assign({},itG,{height:r.h-coveDrop(r)+0.004,opts:Object.assign({},itG.opts||{},{cornice:false})});
       try{PLH=it.type!=='panelling'&&plinthMode(r,d,it)==='skirting'?plinthSkH(r)+0.012:null}catch(e){PLH=null}
-      try{(GEN[it.type]||GEN.cabinet)(g,itG,S,IM)}finally{SLOPECTX=null;PLH=null}HC=null;try{plinthStyle(r,d,it,g,IM)}catch(e){console.warn('plinth',e)}
+      try{(GEN[it.type]||GEN.cabinet)(g,itG,S,IM)}finally{SLOPECTX=null;PLH=null}HC=null;try{plinthStyle(r,d,it,g,IM)}catch(e){console.warn('plinth',e)}if(CARRY)try{corniceAcross(r,it,g)}catch(e){console.warn('cornice',e)}
       addLEDs(it,g);backing(it,g,IM);if(!it._leg)try{scribeFill(r,it,g,IM,d.items)}catch(e){}
       if(scribeToSlopes(r,it,g,IM.paint))SCRIBED.add(it);else SCRIBED.delete(it);
       g.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.userData.item=i;n.userData.iroom=r.id}})})});
