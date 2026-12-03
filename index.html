@@ -3232,13 +3232,12 @@ function camSync(){if(view.mode!=='orbit')return;const c=curItem(),want=!!(c&&PA
 /* pieces standing between the camera and what it looks at turn see-through */
 var OCC={groups:null,dg:null,faded:new Map(),t:0,mats:new Map()};
 function occMat(m){if(!m||m.transparent&&m.opacity<0.3)return m;let f=OCC.mats.get(m.uuid);if(!f){f=m.clone();f.transparent=true;f.opacity=0.14;f.depthWrite=false;OCC.mats.set(m.uuid,f)}return f}
-function occFade(g,on){if(on){if(OCC.faded.has(g))return;const sw=[];g.traverse(n=>{if(n.isMesh&&n.material&&!Array.isArray(n.material)){sw.push([n,n.material]);n.material=occMat(n.material);n.castShadow=false}});OCC.faded.set(g,sw)}
-  else{const sw=OCC.faded.get(g);if(!sw)return;sw.forEach(([n,m])=>{n.material=m;n.castShadow=true});OCC.faded.delete(g)}}
+function occFade(g,on){if(on){if(OCC.faded.has(g))return;OCC.faded.set(g,g.visible);g.visible=false}else{if(!OCC.faded.has(g))return;g.visible=OCC.faded.get(g);OCC.faded.delete(g)}}
 function occStep(now){if(now-OCC.t<120)return;OCC.t=now;
   if(!designGroup||view.mode!=='orbit'||SURV){OCC.faded.forEach((v,g)=>occFade(g,false));return}
   if(OCC.dg!==designGroup){OCC.faded.clear();OCC.dg=designGroup;OCC.groups=[];designGroup.traverse(o=>{if(o.userData&&o.userData.item!=null&&!(o.parent&&o.parent.userData&&o.parent.userData.item!=null))OCC.groups.push(o)})}
   const cp=camera.position,tg=controls.target,dist=cp.distanceTo(tg),ray=new THREE.Ray(cp.clone(),tg.clone().sub(cp).normalize()),hit=new THREE.Vector3(),c=curItem();let selG=null;if(c)try{selG=pieceGroupOf(c)}catch(e){}
-  OCC.groups.forEach(g=>{if(g===selG||!g.visible){occFade(g,false);return}if(!g.userData._bb||g.userData._bbv!==g.matrixWorld.elements[12]+g.matrixWorld.elements[14]){g.updateMatrixWorld(true);const was=OCC.faded.get(g);g.userData._bb=new THREE.Box3().setFromObject(g);g.userData._bbv=g.matrixWorld.elements[12]+g.matrixWorld.elements[14]}
+  OCC.groups.forEach(g=>{if(g===selG||(!g.visible&&!OCC.faded.has(g))){occFade(g,false);return}if(!g.userData._bb||g.userData._bbv!==g.matrixWorld.elements[12]+g.matrixWorld.elements[14]){g.updateMatrixWorld(true);const was=OCC.faded.get(g);g.userData._bb=new THREE.Box3().setFromObject(g);g.userData._bbv=g.matrixWorld.elements[12]+g.matrixWorld.elements[14]}
     const bb=g.userData._bb.clone().expandByScalar(0.06);let block=bb.containsPoint(cp);if(!block&&ray.intersectBox(bb,hit)){const hd=cp.distanceTo(hit);block=hd<0.45&&hd<dist-0.2&&!bb.containsPoint(tg)}occFade(g,block)})}
 /* walls the camera is inside, or right up against with the view behind them, are lifted out of the way */
 function occWalls(){if(view.mode!=='orbit'||SURV||!wallGroups)return;const cp=camera.position,tg=controls.target,dist=cp.distanceTo(tg),ray=new THREE.Ray(cp.clone(),tg.clone().sub(cp).normalize()),hit=new THREE.Vector3();
