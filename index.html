@@ -514,7 +514,7 @@ function norm(s){
     R.walls={colour:hex(r.walls&&r.walls.colour,'#ece6dc')};
     R.upperWall={colour:hex(r.upperWall&&r.upperWall.colour,R.walls.colour)};
     R.ceiling={colour:hex(r.ceiling&&r.ceiling.colour,'#f5f3ee')};
-    const cv=r.coving||{};R.coving={present:!!r.coving&&cv.present!==false,size:num(cv.size,0.1,0.03,0.3),colour:hex(cv.colour,R.ceiling.colour)};
+    const cv=r.coving||{};R.coving={present:!!r.coving&&cv.present!==false,size:num(cv.size,0.1,0.03,0.3),colour:hex(cv.colour,R.ceiling.colour),style:['cove','ogee','stepped','victorian'].includes(cv.style)?cv.style:'cove'};
     const pr=r.pictureRail||{};R.pictureRail={present:!!pr.present,height:num(pr.height,R.h-0.45,1.2,R.h-0.15)};
     const sk=r.skirting||{};R.skirting={height:num(sk.height,0.12,0.04,0.35),colour:hex(sk.colour,'#f4f1ea')};
     const pp=r.paper||{},pk=pp.kind||'none';R.paper={kind:['none','stripes','gingham','dots','stars','floral','clouds','scallops'].includes(pk)||isWPKey(pk)?pk:'none',col:hex(pp.col,''),part:['full','below','above'].includes(pp.part)?pp.part:'full',slopes:pp.slopes!==false,walls:{}};SIDES.forEach(sd=>{R.paper.walls[sd]=pp.walls?!!pp.walls[sd]:true});
@@ -761,7 +761,12 @@ function openingsFor(r,s){
   return out;
 }
 function sub(iv,a,b){const o=[];iv.forEach(([s,e])=>{if(a>s)o.push([s,Math.min(e,a)]);if(b<e)o.push([Math.max(s,b),e])});return o.filter(([s,e])=>e-s>0.002)}
-function cove(g,u0,len,H,s,z,m){const sh=new THREE.Shape();sh.moveTo(0,H);sh.lineTo(s,H);sh.absarc(s,H-s,s,Math.PI/2,Math.PI,false);sh.lineTo(0,H);
+const CORN={cove:'Simple cove',ogee:'Ogee',stepped:'Georgian stepped',victorian:'Victorian'};
+function cove(g,u0,len,H,s,z,m,style){const sh=new THREE.Shape();
+  if(style==='ogee'){sh.moveTo(0,H);sh.lineTo(s,H);sh.lineTo(s,H-0.14*s);sh.bezierCurveTo(s*0.42,H-0.2*s,s*0.62,H-1.0*s,s*0.08,H-1.12*s);sh.lineTo(s*0.08,H-1.22*s);sh.lineTo(0,H-1.22*s);sh.lineTo(0,H)}
+  else if(style==='stepped'){sh.moveTo(0,H);sh.lineTo(s,H);sh.lineTo(s,H-0.16*s);sh.lineTo(s*0.82,H-0.16*s);sh.lineTo(s*0.82,H-0.3*s);sh.quadraticCurveTo(s*0.78,H-0.78*s,s*0.3,H-0.8*s);sh.lineTo(s*0.3,H-0.92*s);sh.lineTo(s*0.16,H-0.92*s);sh.lineTo(s*0.16,H-1.08*s);sh.lineTo(0,H-1.08*s);sh.lineTo(0,H)}
+  else if(style==='victorian'){sh.moveTo(0,H);sh.lineTo(s,H);sh.lineTo(s,H-0.1*s);sh.lineTo(s*0.9,H-0.1*s);sh.lineTo(s*0.9,H-0.2*s);sh.lineTo(s*0.95,H-0.2*s);sh.lineTo(s*0.95,H-0.34*s);sh.lineTo(s*0.84,H-0.34*s);sh.bezierCurveTo(s*0.84,H-0.75*s,s*0.5,H-0.95*s,s*0.24,H-0.98*s);sh.absarc(s*0.24,H-1.06*s,0.08*s,Math.PI/2,-Math.PI/2,false);sh.lineTo(s*0.12,H-1.14*s);sh.lineTo(s*0.12,H-1.34*s);sh.lineTo(0,H-1.34*s);sh.lineTo(0,H)}
+  else{sh.moveTo(0,H);sh.lineTo(s,H);sh.absarc(s,H-s,s,Math.PI/2,Math.PI,false);sh.lineTo(0,H);}
   const geo=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false,curveSegments:12});geo.rotateY(-Math.PI/2);geo.translate(u0+len,0,z);
   const me=new THREE.Mesh(geo,m);me.receiveShadow=true;g.add(me)}
 function panes(style){const m=/sash(\d+)over\d+/.exec(style||'');const G={1:[1,1],2:[2,1],4:[2,2],6:[3,2],8:[4,2],9:[3,3],12:[4,3]};
@@ -875,7 +880,7 @@ function wallSide(g,r,s,M){
     let iv=[[0,H]];os.filter(o=>o.u0<m&&o.u1>m).forEach(o=>{iv=sub(iv,o.y0,o.y1)});
     iv.forEach(([y0,y1])=>{const parts=rail&&y0<rail&&y1>rail?[[y0,rail,M.wall],[rail,y1,M.upper]]:[[y0,y1,rail&&y0>=rail?M.upper:M.wall]];
       parts.forEach(([p0,p1,mm])=>{const n0=sg.children.length;box(sg,b-a,p1-p0,T,m,(p0+p1)/2,-T/2,mm);wallPaperPart(sg,r,s,a,b,p0,p1,mm===M.upper);const fj=os.find(o=>o.framed&&o.su0!=null&&m>o.su0-0.01&&m<o.su1+0.01);for(let ci=n0;ci<sg.children.length;ci++)sg.children[ci].userData[fj?'jw':'wall']=fj?{room:r.id,b:fj.jb}:{room:r.id,s}})})}
-  if(r.coving.present){let cv=[[0,L]];os.filter(o=>o.joined&&!o.framed).forEach(o=>{cv=sub(cv,o.u0,o.u1)});cv.forEach(([a,b])=>cove(sg,a,b-a,H,r.coving.size,0,M.cove))}
+  if(r.coving.present){let cv=[[0,L]];os.filter(o=>o.joined&&!o.framed).forEach(o=>{cv=sub(cv,o.u0,o.u1)});cv.forEach(([a,b])=>cove(sg,a,b-a,H,r.coving.size,0,M.cove,r.coving.style))}
   sub([[0,L]],-1,-1);
   let sk=[[0,L]];os.filter(o=>o.y0<0.05).forEach(o=>{sk=sub(sk,o.u0-0.07,o.u1+0.07)});
   sk.forEach(([a,b])=>box(sg,b-a,r.skirting.height,0.018,(a+b)/2,r.skirting.height/2,0.009,M.trim));
@@ -885,7 +890,7 @@ function wallSide(g,r,s,M){
     if(f.kind==='radiator'){const w=f.width;box(sg,w,0.6,0.06,u,0.45,0.07,M.trim);for(let k=0.05;k<w-0.02;k+=0.05)box(sg,0.012,0.58,0.012,u-w/2+k,0.45,0.106,M.trim);return}
     const bw=f.width,bd=f.depth;box(sg,bw,H,bd,u,H/2,bd/2,M.wall);featurePaper(sg,r,s,u,bw,bd);
     if(rail)box(sg,bw+0.02,0.035,0.022,u,rail,bd+0.011,M.trim);
-    if(r.coving.present)cove(sg,u-bw/2,bw,H,r.coving.size,bd,M.cove);
+    if(r.coving.present)cove(sg,u-bw/2,bw,H,r.coving.size,bd,M.cove,r.coving.style);
     box(sg,bw,r.skirting.height,0.018,u,r.skirting.height/2,bd+0.009,M.trim);
     if(f.kind!=='fireplace')return;
     const iron=mat('#1c1c1c',{roughness:.6,metalness:.4}),soot=mat('#121212',{roughness:1});
@@ -1595,7 +1600,7 @@ const zoneH=(z,H)=>z.t==='windowSeat'?0.5:z.t==='desk'&&z.o.low?0.8:z.t==='ballp
 const bunkUB=H=>clamp(H-1.25,1.25,1.5),loftYB=H=>clamp(H-1.3,1.1,1.45);
 const isBed=z=>z&&(z.t==='bunk'||z.t==='loft');
 const platH=(z,H)=>z.t==='bunk'?bunkUB(H):loftYB(H);
-function joineryH(r){return clamp(r.h-(r.coving.present?r.coving.size+0.03:0.03),1.8,3.2)}
+function joineryH(r){const dr={ogee:1.22,stepped:1.08,victorian:1.34}[r.coving.style]||1;return clamp(r.h-(r.coving.present?r.coving.size*dr+0.03:0.03),1.8,3.2)}
 const FLIP=s=>s==='S'||s==='W';
 function zoneLayout(it){const f=FLIP(it.wall);let a=f?it.offset+it.width/2:it.offset-it.width/2;return it.zones.map(z=>{const p=f?{z,a:a-z.w,b:a}:{z,a,b:a+z.w};p.h=zoneH(z,it.height);p.d=zoneDepth(z);a+=f?-z.w:z.w;return p})}
 
@@ -3088,6 +3093,9 @@ function renderDesign(){const el=$('#dpane'),r=room();
   ${dAcc('panels','Wall panelling',pans.length?(PANK.find(x=>x[0]===pk)||[0,''])[1]:'None yet',`${pans.length?'':'<p class="note" style="margin:0 0 8px">No panelling in this room yet. Pick a style to panel every wall.</p>'}<div class="tgrid">${PANK.map(([k,l,ic])=>`<button data-rpan="${k}" aria-pressed="${pk===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(ic)}</i>${l}</button>`).join('')}</div>${pans.length?`<div class="row" style="margin-top:8px"><button data-act="rpanh" data-h="dado">Dado height</button><button data-act="rpanh" data-h="full">Full height</button><button data-act="rpanoff">Remove panelling</button></div>`:''}`)}
   ${dAcc('walls','Walls',wpName?(/wallpaper/i.test(wpName)?wpName:wpName+' wallpaper'):wcName,`<p class="klab">Paint</p><div class="sw">${WALLPAL.map(([n,c])=>`<button data-wcol="${c}" aria-pressed="${!wpName&&c.toLowerCase()===String(wc).toLowerCase()}"><i style="background:${c}"></i>${n}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-wcolor value="${esc(wc)}"> Custom</label></div>
     <p class="klab">Wallpaper</p><div class="row"><select data-wpaper style="flex:1">${['none','stripes','gingham','dots','stars','floral','clouds','scallops'].map(k=>`<option value="${k}" ${wp===k?'selected':''}>${k==='none'?'No wallpaper':BACKN[k]}</option>`).join('')}${WPLIB.map(w=>`<option value="u:${w.id}" ${wp==='u:'+w.id?'selected':''}>${esc(w.name)}${w.supplier?' · '+esc(w.supplier):''}</option>`).join('')}</select><button data-act="rwpup">Upload…</button></div>${wpName&&groupRooms(r).some(q=>SIDES.some(sd=>q.slopes&&q.slopes[sd]&&q.slopes[sd].on))?`<label class="opt" style="margin-top:8px"><input type="checkbox" data-wpslope ${r.paper.slopes!==false?'checked':''}> Paper the sloped ceilings too</label>`:''}`)}
+  ${dAcc('cornice','Ceiling cornice',r.coving.present?CORN[r.coving.style||'cove']:'None',`<div class="tgrid">${[['none','None'],...Object.entries(CORN)].map(([k,l])=>`<button data-rcorn="${k}" aria-pressed="${k==='none'?!r.coving.present:r.coving.present&&(r.coving.style||'cove')===k}"><i style="width:34px;height:30px;border:0;display:grid;place-items:center">${cornIcon(k)}</i>${l}</button>`).join('')}</div>
+    ${r.coving.present?`<p class="klab">Size</p><div class="seg">${[[0.07,'Small'],[0.1,'Medium'],[0.14,'Large']].map(([v,l])=>`<button data-rcsize="${v}" aria-pressed="${Math.abs(r.coving.size-v)<0.015}">${l}</button>`).join('')}</div>
+    <p class="klab">Colour</p><div class="row"><label class="fcust"><input type="color" data-rccol value="${esc(r.coving.colour)}"> Cornice colour</label><button data-rcceil="1">Match the ceiling</button></div>`:''}`)}
   ${dAcc('floor','Floor',(FLOORN[r.floor.type]||'')+(fName?' · '+fName:''),`<select data-floort style="width:100%">${FLOORT.map(t=>`<option value="${t}" ${t===r.floor.type?'selected':''}>${FLOORN[t]}</option>`).join('')}</select>
     <div class="sw fsw" style="margin-top:8px">${floorPal(r.floor.type).map(([n,c])=>`<button data-fcol="${c}" aria-pressed="${c.toLowerCase()===String(r.floor.colour).toLowerCase()}" title="${esc(n)}"><i style="background:${c}"></i>${esc(n)}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-fcolor value="${esc(r.floor.colour)}"> Custom</label></div>`)}
   ${dAcc('handles','Handles',(HLBL[hs.type]||hs.type)+(hs.finish!=='auto'?' · '+FLBL[hs.finish]:''),`<div class="hgrid">${HTYPES.map(t=>`<button data-rht="type:${t}" aria-pressed="${hs.type===t}"><svg viewBox="0 0 28 28" width="28" height="28" fill="currentColor" aria-hidden="true">${HICON[t]}</svg>${HLBL[t]}</button>`).join('')}</div>
@@ -3107,6 +3115,8 @@ function setRoomPanels(r,k){let P=roomPanels(r);const D=(PANK.find(x=>x[0]===k)|
   P.forEach(([q,it])=>{it.opts=Object.assign({},it.opts,{tg:false,slats:k==='slats'});if(k!=='slats')it.door=k==='tg'?'beadboard':k});
   groupRooms(r).forEach(q=>{const dq=design(q);dq.items=dq.items.map(x=>x.type==='panelling'?(fixItem(x,q)||x):x)});save();buildDesign();renderDesign();renderQuote()}
 function setRoomHandle(r,prop,val){const strip=o=>{if(o&&o[prop]!==undefined)delete o[prop]};groupRooms(r).forEach(q=>{const d=design(q);d.items.forEach(x=>{if(prop==='type'&&x.handle)x.handle='style';strip(x.hs);for(const k in x.hov||{})strip(x.hov[k]);if(x.zones)x.zones.forEach(z=>strip(z.hs))});d.hs=Object.assign({},d.hs,{[prop]:val});d.items=d.items.map(x=>fixItem(x,q)||x)});save();buildDesign();renderDesign()}
+function cornIcon(k){const P={none:'M4 4h26',cove:'M4 4h22a8 8 0 0 0-8 8H4',ogee:'M4 4h22v2c-8 0-6 12-18 12H4',stepped:'M4 4h22v3h-4v3c0 6-6 6-10 6v2H8v3H4',victorian:'M4 4h24v2h-2v3h2v3h-3c0 6-6 8-10 8a2 2 0 0 1 0 4H8v3H4'};return`<svg viewBox="0 0 34 30" width="34" height="30" aria-hidden="true"><path d="M4 2v26" stroke="currentColor" stroke-width="1.5" opacity=".5" fill="none"/><path d="${P[k]}" fill="${k==='none'?'none':'currentColor'}" stroke="currentColor" stroke-width="${k==='none'?1.5:0}" opacity=".85"/></svg>`}
+function setRoomCorn(r,fn){groupRooms(r).forEach(q=>{fn(q);if(q.confidence)q.confidence.coving='edited'});spec=norm(spec);save();build();syncJson();renderDesign()}
 function setRoomWalls(r,col,paper){groupRooms(r).forEach(q=>{if(col){q.walls.colour=col;if(q.confidence)q.confidence.walls='edited';if(paper===undefined)q.paper.kind='none'}if(paper!==undefined){q.paper.kind=paper;if(paper!=='none')SIDES.forEach(sd=>q.paper.walls[sd]=true)}});spec=norm(spec);save();build();syncJson();renderDesign()}
 $('#dpane').addEventListener('toggle',e=>{const t=e.target;if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc)},true);
 function renderDItems(){const el=$('#dItems'),r=room();if(!el||!r)return;const d=design(r),S=styleOf(d.style);
@@ -3135,12 +3145,16 @@ $('#dpane').addEventListener('change',e=>{const t=e.target,r=room();if(!r)return
   if(t.dataset.wpaper!==undefined){setRoomWalls(r,null,t.value);return}
   if(t.dataset.wpslope!==undefined){groupRooms(r).forEach(q=>q.paper.slopes=t.checked);spec=norm(spec);save();build();syncJson();return}
   if(t.dataset.wcolor!==undefined){setRoomWalls(r,t.value);return}
+  if(t.dataset.rccol!==undefined){setRoomCorn(r,q=>q.coving.colour=t.value);return}
   if(t.dataset.d==='project'){d.project=t.value;shareDesign(r);save();renderDesign()}
   if(t.dataset.floort!==undefined){setFloor(r,t.value,null)}
   if(t.dataset.fcolor!==undefined){setFloor(r,null,t.value)}
   else if(t.dataset.o){const c=curItem();if(c){setItem({opts:Object.assign({},c.it.opts,{[t.dataset.o]:t.checked})},true)}}
   else if(t.dataset.i&&t.type==='number'){const v=+t.value;if(Number.isFinite(v))setItem({[t.dataset.i]:v},true);else renderDEdit()}});
 $('#dpane').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=room();if(!r)return;const d=design(r),a=b.dataset.act;
+  if(b.dataset.rcorn){const k=b.dataset.rcorn;setRoomCorn(r,q=>{if(k==='none')q.coving.present=false;else{q.coving.present=true;q.coving.style=k;if(!(q.coving.size>=0.05))q.coving.size=0.1}});return}
+  if(b.dataset.rcsize){setRoomCorn(r,q=>q.coving.size=+b.dataset.rcsize);return}
+  if(b.dataset.rcceil){setRoomCorn(r,q=>q.coving.colour=q.ceiling.colour);return}
   if(b.dataset.rdoor){setRoomDoor(r,b.dataset.rdoor);return}
   if(b.dataset.rpan){setRoomPanels(r,b.dataset.rpan);return}
   if(b.dataset.rht){const[pp,vv]=b.dataset.rht.split(':');setRoomHandle(r,pp,vv);return}
