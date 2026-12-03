@@ -1125,7 +1125,7 @@ let last=performance.now();
 function loop(now){now=now||performance.now();const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(view.mode==='orbit'){const r=room();if(r){const d=Math.max(camera.position.distanceTo(controls.target),0.01),fl=(0.3-controls.target.y)/d;controls.maxPolarAngle=Math.min(Math.PI*0.5+0.35,Math.acos(clamp(fl,-1,1)));controls.minDistance=0.6}}
   if(view.mode==='walk')stepWalk(dt);else{camStep();controls.update();if(view.mode==='orbit')cutaway()}
-  roofVis();if(typeof SURV!=='undefined'&&SURV)survVis();openStep(dt);try{occStep(now)}catch(e){}draw();requestAnimationFrame(loop)}
+  roofVis();if(typeof SURV!=='undefined'&&SURV)survVis();openStep(dt);try{occWalls();occStep(now)}catch(e){}draw();requestAnimationFrame(loop)}
 /* pointer: look, click-to-walk, double-click to enter */
 const cv=renderer.domElement,ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let drag=null;
 function hitAt(e){const b=cv.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera);
@@ -3239,7 +3239,10 @@ function occStep(now){if(now-OCC.t<120)return;OCC.t=now;
   if(OCC.dg!==designGroup){OCC.faded.clear();OCC.dg=designGroup;OCC.groups=[];designGroup.traverse(o=>{if(o.userData&&o.userData.item!=null&&!(o.parent&&o.parent.userData&&o.parent.userData.item!=null))OCC.groups.push(o)})}
   const cp=camera.position,tg=controls.target,dist=cp.distanceTo(tg),ray=new THREE.Ray(cp.clone(),tg.clone().sub(cp).normalize()),hit=new THREE.Vector3(),c=curItem();let selG=null;if(c)try{selG=pieceGroupOf(c)}catch(e){}
   OCC.groups.forEach(g=>{if(g===selG||!g.visible){occFade(g,false);return}if(!g.userData._bb||g.userData._bbv!==g.matrixWorld.elements[12]+g.matrixWorld.elements[14]){g.updateMatrixWorld(true);const was=OCC.faded.get(g);g.userData._bb=new THREE.Box3().setFromObject(g);g.userData._bbv=g.matrixWorld.elements[12]+g.matrixWorld.elements[14]}
-    const bb=g.userData._bb.clone().expandByScalar(0.03);let block=bb.containsPoint(cp);if(!block&&ray.intersectBox(bb,hit))block=cp.distanceTo(hit)<dist-0.25&&!bb.containsPoint(tg);occFade(g,block)})}
+    const bb=g.userData._bb.clone().expandByScalar(0.06);let block=bb.containsPoint(cp);if(!block&&ray.intersectBox(bb,hit)){const hd=cp.distanceTo(hit);block=hd<0.45&&hd<dist-0.2&&!bb.containsPoint(tg)}occFade(g,block)})}
+/* walls the camera is inside, or right up against with the view behind them, are lifted out of the way */
+function occWalls(){if(view.mode!=='orbit'||SURV||!wallGroups)return;const cp=camera.position,tg=controls.target,dist=cp.distanceTo(tg),ray=new THREE.Ray(cp.clone(),tg.clone().sub(cp).normalize()),hit=new THREE.Vector3();
+  wallGroups.forEach(w=>{if(!w.g.visible)return;if(!w._bb||w._bbh!==house){w._bb=new THREE.Box3().setFromObject(w.g);w._bbh=house}const bb=w._bb.clone().expandByScalar(0.04);let block=bb.containsPoint(cp);if(!block&&ray.intersectBox(bb,hit)){const hd=cp.distanceTo(hit);block=hd<0.6&&hd<dist-0.2}if(block)w.g.visible=false})}
 function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=DOORS.includes(it.door)?it.door:roomDoor(r),hsR=roomHS(r),hs=Object.assign({},hsR,it.hs||{}),I=it.interior||d.interior,pm=plinthMode(r,d,it),wn=WALLN[it.wall]||'';
   let price='';try{price=money(priceOf(it,S))}catch(e){}
   const tall=['joinery','wardrobe','tall','shelving'].includes(it.type),hasFronts=it.type!=='panelling'&&it.type!=='shelving'||(it.opts&&it.opts.cupboards);
