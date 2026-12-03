@@ -329,6 +329,17 @@ textarea{font:12px/1.4 ui-monospace,monospace;height:220px;margin-top:8px}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:#4b463f;font-size:15px}
 @media(max-width:900px){.app{grid-template-columns:1fr;height:auto}aside{overflow:visible}main{height:62vh;grid-column:1;grid-row:1}aside{grid-column:1;grid-row:2}aside{border-right:0}header p{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#dpane .dlead{margin:0 0 6px}
+#dpane details.dacc{border-bottom:1px solid var(--line)}
+#dpane details.dacc>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 2px;cursor:pointer;font-weight:600;font-size:15px}
+#dpane details.dacc>summary::-webkit-details-marker{display:none}
+#dpane details.dacc>summary em{margin-left:auto;font-style:normal;font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+#dpane details.dacc>summary::after{content:'';width:7px;height:7px;border-right:1.6px solid var(--mute);border-bottom:1.6px solid var(--mute);transform:rotate(45deg);margin:-3px 4px 0 0;transition:transform .15s;flex:none}
+#dpane details.dacc[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+#dpane .dab{padding:0 2px 16px}
+#dpane .dab .klab{margin:12px 0 6px;font-size:12.5px;color:var(--mute);font-weight:500}
+#dpane .dab .klab:first-child{margin-top:0}
+#dpane #dEdit:not(:empty){margin-top:14px}
 </style>
 </head>
 <body>
@@ -2997,20 +3008,45 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');i
 /* ---- design panel ---- */
 const dst=(t,err)=>{const el=$('#dst');if(el){el.textContent=t;el.classList.toggle('err',!!err)}};
 let dStatus='';
+var DACC=new Set(['scheme']);
+const WALLPAL=[['Warm white','#ece6dc'],['Pure white','#f4f3ef'],['Stone','#d9d0c1'],['Greige','#c7bfb3'],['Pale sage','#cfd6c4'],['Soft blue','#c9d6df'],['Blush','#e8d2cc'],['Ochre','#d8b26e'],['Deep green','#3f5a4c'],['Navy','#2f3d55']];
+const PANK=[['shaker','Classic shaker','shaker'],['slim','Slim shaker','slim'],['skinny','Skinny shaker','skinny'],['slab','Flat panels','slab'],['tg','Tongue & groove','beadboard'],['slats','Vertical slats','reeded']];
+function roomDoor(r){const d=design(r);return DOORS.includes(d.door)?d.door:styleOf(d.style).door}
+function roomPanels(r){const out=[];groupRooms(r).forEach(q=>design(q).items.forEach(it=>{if(it.type==='panelling')out.push([q,it])}));return out}
+function roomHS(r){const d=design(r);return Object.assign({type:styleOf(d.style).handle,orient:'auto',finish:'auto',size:'m'},d.hs||{})}
+function dAcc(k,title,val,body){return`<details class="dacc" data-acc="${k}" ${DACC.has(k)?'open':''}><summary><span>${title}</span><em>${esc(val||'')}</em></summary><div class="dab">${body}</div></details>`}
 function renderDesign(){const el=$('#dpane'),r=room();
-  if(view.mode==='house'||!r){el.innerHTML='<p class="note">Pick a room above to design it.</p>';return}
-  const d=design(r),C=cat(),P=projOf(d.project),types=P.items.filter(k=>C.items[k]&&!C.items[k].off);
-  el.innerHTML=`<div class="fld"><span>Project</span><div><select data-d="project">${C.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===P.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>
-  <div class="sw">${C.styles.map(s=>`<button data-style="${esc(s.id)}" aria-pressed="${s.id===styleOf(d.style).id}"><i style="background:${esc(s.paint)}"></i>${esc(s.name)}</button>`).join('')}</div>
-  <div class="fld" style="margin-top:10px"><span>Floor</span><div><select data-floort>${FLOORT.map(t=>`<option value="${t}" ${t===r.floor.type?'selected':''}>${FLOORN[t]}</option>`).join('')}</select></div></div>
-  <div class="sw fsw">${floorPal(r.floor.type).map(([n,c])=>`<button data-fcol="${c}" aria-pressed="${c.toLowerCase()===String(r.floor.colour).toLowerCase()}" title="${esc(n)}"><i style="background:${c}"></i>${esc(n)}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-fcolor value="${esc(r.floor.colour)}"> Custom</label></div>
-  <textarea data-d="brief" rows="2" placeholder="Brief, e.g. two kids aged 6 and 9, need a desk and lots of toy storage" style="height:auto;font:inherit;font-size:15px">${esc(d.brief)}</textarea>
-  <div class="row" style="margin-top:8px"><button class="pri" data-act="ai" ${sample?'':'disabled title="AI drafting works when this page is opened in Claude"'}>${d.items.length?'AI redesign':'AI draft'}</button><button data-act="quick">Quick layout</button><button data-act="clear" ${d.items.length?'':'disabled'}>Clear</button><button data-act="stop" hidden>Stop</button></div>
-  <div class="status" id="dst">${esc(dStatus)}</div>
-  <div id="dItems"></div>
-  <div class="row" style="margin-top:8px"><select id="addType" style="flex:1">${types.map(k=>`<option value="${k}">${esc(C.items[k].name)}</option>`).join('')}</select><button data-act="add">Add</button></div>
+  if(view.mode==='house'||!r){el.innerHTML='<p class="note">Pick a room above to style it.</p>';return}
+  const d=design(r),C=cat(),P=projOf(d.project),S=styleOf(d.style),door=roomDoor(r),pans=roomPanels(r),pk=pans.length?panKind(pans[0][1],door):null,hs=roomHS(r);
+  const wc=r.walls.colour,wp=r.paper.kind,wpName=wp==='none'?'':(wp.startsWith('u:')?((WPLIB.find(w=>'u:'+w.id===wp)||{}).name||'Wallpaper'):BACKN[wp]),wcName=(WALLPAL.find(([n,c])=>c.toLowerCase()===String(wc).toLowerCase())||['Custom'])[0];
+  const fName=(floorPal(r.floor.type).find(([n,c])=>c.toLowerCase()===String(r.floor.colour).toLowerCase())||[''])[0];
+  el.innerHTML=`<p class="note dlead">Room-wide settings for <b>${esc(r.name)}</b>. To change a single piece, click it in 3D.</p>
+  ${dAcc('scheme','Colour scheme',S.name,`<div class="sw">${C.styles.map(s=>`<button data-style="${esc(s.id)}" aria-pressed="${s.id===S.id}"><i style="background:${esc(s.paint)}"></i>${esc(s.name)}</button>`).join('')}</div>`)}
+  ${dAcc('doors','Doors & drawer fronts',DOORN[door]||door,`<div class="tgrid">${DOORS.map(k=>`<button data-rdoor="${k}" aria-pressed="${door===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(k)}</i>${DOORN[k]}</button>`).join('')}</div>`)}
+  ${dAcc('panels','Wall panelling',pans.length?(PANK.find(x=>x[0]===pk)||[0,''])[1]:'None yet',`${pans.length?'':'<p class="note" style="margin:0 0 8px">No panelling in this room yet. Pick a style to panel every wall.</p>'}<div class="tgrid">${PANK.map(([k,l,ic])=>`<button data-rpan="${k}" aria-pressed="${pk===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(ic)}</i>${l}</button>`).join('')}</div>${pans.length?`<div class="row" style="margin-top:8px"><button data-act="rpanh" data-h="dado">Dado height</button><button data-act="rpanh" data-h="full">Full height</button><button data-act="rpanoff">Remove panelling</button></div>`:''}`)}
+  ${dAcc('walls','Walls',wpName?wpName+' wallpaper':wcName,`<p class="klab">Paint</p><div class="sw">${WALLPAL.map(([n,c])=>`<button data-wcol="${c}" aria-pressed="${!wpName&&c.toLowerCase()===String(wc).toLowerCase()}"><i style="background:${c}"></i>${n}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-wcolor value="${esc(wc)}"> Custom</label></div>
+    <p class="klab">Wallpaper</p><div class="row"><select data-wpaper style="flex:1">${['none','stripes','gingham','dots','stars','floral','clouds','scallops'].map(k=>`<option value="${k}" ${wp===k?'selected':''}>${k==='none'?'No wallpaper':BACKN[k]}</option>`).join('')}${WPLIB.map(w=>`<option value="u:${w.id}" ${wp==='u:'+w.id?'selected':''}>${esc(w.name)}${w.supplier?' · '+esc(w.supplier):''}</option>`).join('')}</select><button data-act="rwpup">Upload…</button></div>`)}
+  ${dAcc('floor','Floor',(FLOORN[r.floor.type]||'')+(fName?' · '+fName:''),`<select data-floort style="width:100%">${FLOORT.map(t=>`<option value="${t}" ${t===r.floor.type?'selected':''}>${FLOORN[t]}</option>`).join('')}</select>
+    <div class="sw fsw" style="margin-top:8px">${floorPal(r.floor.type).map(([n,c])=>`<button data-fcol="${c}" aria-pressed="${c.toLowerCase()===String(r.floor.colour).toLowerCase()}" title="${esc(n)}"><i style="background:${c}"></i>${esc(n)}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-fcolor value="${esc(r.floor.colour)}"> Custom</label></div>`)}
+  ${dAcc('handles','Handles',(HLBL[hs.type]||hs.type)+(hs.finish!=='auto'?' · '+FLBL[hs.finish]:''),`<div class="hgrid">${HTYPES.map(t=>`<button data-rht="type:${t}" aria-pressed="${hs.type===t}"><svg viewBox="0 0 28 28" width="28" height="28" fill="currentColor" aria-hidden="true">${HICON[t]}</svg>${HLBL[t]}</button>`).join('')}</div>
+    <p class="klab">Finish</p><div class="fins">${['auto','brass','antique','black','nickel','chrome','copper','oak','paint'].map(f=>`<button data-rht="finish:${f}" aria-pressed="${hs.finish===f}" title="${FLBL[f]}"><i style="background:${f==='auto'?'linear-gradient(135deg,#ddd 50%,#999 50%)':f==='paint'?esc(S.paint):FIN[f]}"></i>${FLBL[f]}</button>`).join('')}</div>
+    <p class="klab">Size</p><div class="seg">${[['s','Small'],['m','Medium'],['l','Large']].map(([v,l])=>`<button data-rht="size:${v}" aria-pressed="${hs.size===v}">${l}</button>`).join('')}</div>
+    <p class="klab">Direction</p><div class="seg">${[['auto','Automatic'],['v','Vertical'],['h','Horizontal']].map(([v,l])=>`<button data-rht="orient:${v}" aria-pressed="${hs.orient===v}">${l}</button>`).join('')}</div>`)}
+  ${dAcc('auto','Auto layout','',`<div class="fld"><span>Room type</span><div><select data-d="project">${C.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===P.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>
+    <textarea data-d="brief" rows="2" placeholder="Brief, e.g. two kids aged 6 and 9, need a desk and lots of toy storage" style="height:auto;font:inherit;font-size:15px;width:100%">${esc(d.brief)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="pri" data-act="ai" ${sample?'':'disabled title="AI drafting works when this page is opened in Claude"'}>${d.items.length?'AI redesign':'AI draft'}</button><button data-act="quick">Quick layout</button><button data-act="clear" ${d.items.length?'':'disabled'}>Clear room</button><button data-act="stop" hidden>Stop</button></div>
+    <div class="status" id="dst">${esc(dStatus)}</div>`)}
   <div id="dEdit"></div>`;
-  renderDItems();renderDEdit()}
+  renderDEdit()}
+function setRoomDoor(r,k){const prev=roomDoor(r);groupRooms(r).forEach(q=>{const dq=design(q);dq.items=dq.items.map(it=>{if(it.type==='panelling'){if(!it.door&&!(it.opts&&(it.opts.tg||it.opts.slats)))return Object.assign({},it,{door:prev});return it}
+  const n=Object.assign({},it,{door:null});if(n.zones)n.zones=n.zones.map(z=>{const q2=clone(z);delete q2.o.door;return q2});return fixItem(n,q)||it});dq.door=k});save();buildDesign();renderDesign();renderQuote()}
+function setRoomPanels(r,k){let P=roomPanels(r);const D=(PANK.find(x=>x[0]===k)||[])[2];
+  if(!P.length){const d=design(r),it=fixItem({type:'panelling',wall:'N'},r);if(!it)return;d.items.push(it);try{panelWholeRoom(r,it)}catch(e){}P=roomPanels(r)}
+  P.forEach(([q,it])=>{it.opts=Object.assign({},it.opts,{tg:false,slats:k==='slats'});if(k!=='slats')it.door=k==='tg'?'beadboard':k});
+  groupRooms(r).forEach(q=>{const dq=design(q);dq.items=dq.items.map(x=>x.type==='panelling'?(fixItem(x,q)||x):x)});save();buildDesign();renderDesign();renderQuote()}
+function setRoomHandle(r,prop,val){const strip=o=>{if(o&&o[prop]!==undefined)delete o[prop]};groupRooms(r).forEach(q=>{const d=design(q);d.items.forEach(x=>{if(prop==='type'&&x.handle)x.handle='style';strip(x.hs);for(const k in x.hov||{})strip(x.hov[k]);if(x.zones)x.zones.forEach(z=>strip(z.hs))});d.hs=Object.assign({},d.hs,{[prop]:val});d.items=d.items.map(x=>fixItem(x,q)||x)});save();buildDesign();renderDesign()}
+function setRoomWalls(r,col,paper){groupRooms(r).forEach(q=>{if(col){q.walls.colour=col;if(q.confidence)q.confidence.walls='edited';if(paper===undefined)q.paper.kind='none'}if(paper!==undefined)q.paper.kind=paper});spec=norm(spec);save();build();syncJson();renderDesign()}
+$('#dpane').addEventListener('toggle',e=>{const t=e.target;if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc)},true);
 function renderDItems(){const el=$('#dItems'),r=room();if(!el||!r)return;const d=design(r),S=styleOf(d.style);
   const tot=d.items.reduce((a,it)=>a+priceOf(it,S),0);
   el.innerHTML=d.items.length?`<div class="items">${d.items.map((it,i)=>{const w=issues(r,d.items,i);return`<button class="ib" data-sel="${i}" aria-pressed="${!!sel&&sel.room===r.id&&sel.idx===i}"><span>${esc((cat().items[it.type]||{name:it.type}).name)}<small>${WALLN[it.wall]} wall · ${it.type==='joinery'?it.width.toFixed(2)+' m wide, '+it.height.toFixed(2)+' m high · '+it.zones.map(z=>zcat(z.t).name.toLowerCase()).join(' + '):it.width.toFixed(2)+' × '+it.depth.toFixed(2)+' × '+it.height.toFixed(2)+' m'+(retLen(it)?' · + '+retLen(it).toFixed(2)+' m round the corner':'')}</small>${w.map(x=>`<em>⚠ ${esc(x)}</em>`).join('')}</span><b>${money(priceOf(it,S))}</b></button>`}).join('')}</div><p class="tot"><span>${esc(S.name)} · before fitting and VAT</span><b>${money(tot)}</b></p>`
@@ -3034,12 +3070,21 @@ $('#dpane').addEventListener('input',e=>{const t=e.target,r=room();if(!r)return;
   if(t.dataset.d==='brief'){d.brief=t.value;save();return}
   if(t.dataset.i){if(t.type==='number')return;const k=t.dataset.i,v=t.type==='color'?t.value:+t.value;if(t.type!=='color'&&!Number.isFinite(v))return;setItem({[k]:v},k==='width')}});
 $('#dpane').addEventListener('change',e=>{const t=e.target,r=room();if(!r)return;const d=design(r);
+  if(t.dataset.wpaper!==undefined){setRoomWalls(r,null,t.value);return}
+  if(t.dataset.wcolor!==undefined){setRoomWalls(r,t.value);return}
   if(t.dataset.d==='project'){d.project=t.value;shareDesign(r);save();renderDesign()}
   if(t.dataset.floort!==undefined){setFloor(r,t.value,null)}
   if(t.dataset.fcolor!==undefined){setFloor(r,null,t.value)}
   else if(t.dataset.o){const c=curItem();if(c){setItem({opts:Object.assign({},c.it.opts,{[t.dataset.o]:t.checked})},true)}}
   else if(t.dataset.i&&t.type==='number'){const v=+t.value;if(Number.isFinite(v))setItem({[t.dataset.i]:v},true);else renderDEdit()}});
 $('#dpane').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=room();if(!r)return;const d=design(r),a=b.dataset.act;
+  if(b.dataset.rdoor){setRoomDoor(r,b.dataset.rdoor);return}
+  if(b.dataset.rpan){setRoomPanels(r,b.dataset.rpan);return}
+  if(b.dataset.rht){const[pp,vv]=b.dataset.rht.split(':');setRoomHandle(r,pp,vv);return}
+  if(b.dataset.wcol){setRoomWalls(r,b.dataset.wcol);return}
+  if(a==='rwpup'){openWPDialog(id=>setRoomWalls(r,null,'u:'+id));return}
+  if(a==='rpanoff'){groupRooms(r).forEach(q=>{const dq=design(q);dq.items=dq.items.filter(x=>x.type!=='panelling')});sel=null;save();buildDesign();renderDesign();renderQuote();return}
+  if(a==='rpanh'){groupRooms(r).forEach(q=>{const dq=design(q);dq.items=dq.items.map(x=>{if(x.type!=='panelling')return x;const n=Object.assign({},x,{height:b.dataset.h==='dado'?1.0:Math.max(0.4,q.h-0.02)});return fixItem(n,q)||x})});save();buildDesign();renderDesign();renderQuote();return}
   if(b.dataset.fcol){setFloor(r,null,b.dataset.fcol);return}
   if(b.dataset.style){const oS=styleOf(d.style),nS=styleOf(b.dataset.style);d.items.forEach(it=>{if(nS.bedding&&(!it.bedding||it.bedding===(oS.bedding||'#8fa9c4')))it.bedding=nS.bedding});d.style=b.dataset.style;groupRooms(r).forEach(q=>{if(q!==r){const dq=design(q);dq.items.forEach(it=>{if(nS.bedding&&(!it.bedding||it.bedding===(oS.bedding||'#8fa9c4')))it.bedding=nS.bedding})}});shareDesign(r);save();buildDesign();renderDesign();renderQuote();return}
   if(b.dataset.sel!=null){sel={room:r.id,idx:+b.dataset.sel};updateSel();renderDItems();renderDEdit();return}
