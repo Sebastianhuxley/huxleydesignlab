@@ -975,7 +975,7 @@ function build(){try{unifyGroups();panelMigrate()}catch(e){console.warn(e)}
   if(house){scene.remove(house);disposeAll(house)}mcache.forEach(m=>m.dispose());mcache=new Map();
   roofBits=[];pendBits=[];roofPlanes={};wins=[];skyLights=[];ceilings=[];skies=[];pendantLights=[];shadeMats=[];fills=[];wallGroups=[];roomGroups=[];floors=[];doorZones=[];
   house=new THREE.Group();scene.add(house);spec.rooms.forEach(r=>buildRoom(r,house));
-  const b=bounds();ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.ShadowMaterial({opacity:0.32,transparent:true,depthWrite:false}));ground.rotation.x=-Math.PI/2;ground.position.set(b.cx,-0.02,b.cz);ground.receiveShadow=true;house.add(ground);
+  const b=bounds();ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.ShadowMaterial({opacity:0.32,transparent:true,depthWrite:false}));ground.rotation.x=-Math.PI/2;ground.position.set(b.cx,-0.02,b.cz);ground.receiveShadow=false;ground.visible=false;house.add(ground);
   
   building=true;buildDesign();building=false;applyLight();applyView(true);
 }
