@@ -286,13 +286,15 @@ textarea{font:12px/1.4 ui-monospace,monospace;height:220px;margin-top:8px}
 <script>
 /* Huxley HQ embedding: HQ opens this page in an iframe with ?org_id=…&token=… (or sends {type:'hq-auth',org_id,token} by postMessage).
    Designs then load from and save to HQ's design-sync API, and everything kept in the browser is filed under that business. */
-const HQ=(()=>{try{const q=new URLSearchParams(location.search),org=q.get('org_id');if(!org)return null;const h={org,token:q.get('token')||'',api:'https://hq.huxleyandpartners.com/api/public/design-sync',origin:'https://hq.huxleyandpartners.com'};
+const HQ=(()=>{try{const q=new URLSearchParams(location.search),org=q.get('org_id');if(!org)return null;let po='https://hq.huxleyandpartners.com';try{if(document.referrer)po=new URL(document.referrer).origin}catch(e){}const h={org,token:q.get('token')||'',bridge:q.get('bridge')==='1',api:'https://hq.huxleyandpartners.com/api/public/design-sync',origin:po};
   if(q.has('token')){q.delete('token');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash)}
   const pre='hq:'+org+':',S=Storage.prototype,g=S.getItem,st=S.setItem,rm=S.removeItem;S.getItem=function(k){return g.call(this,pre+k)};S.setItem=function(k,v){return st.call(this,pre+k,v)};S.removeItem=function(k){return rm.call(this,pre+k)};
   return h}catch(e){return null}})();
-if(HQ){document.documentElement.classList.add('hq');window.addEventListener('message',e=>{const d=e.data;if(e.origin!==HQ.origin||!d||d.type!=='hq-auth')return;if(d.org_id&&d.org_id!==HQ.org)return;const had=!!HQ.token;HQ.token=d.token||HQ.token;if(!had&&HQ.token&&typeof hqReload==='function')hqReload()});
+const HQW={};let hqSeq=0;
+if(HQ){document.documentElement.classList.add('hq');window.addEventListener('message',e=>{const d=e.data;if(e.origin!==HQ.origin||!d)return;if(d.type==='hq-res'&&HQW[d.id]){const w=HQW[d.id];delete HQW[d.id];d.ok?w.ok(d.data||{}):w.no(new Error(d.status===401||d.status===403?'auth':(d.error||'failed')));return}if(d.type!=='hq-auth')return;if(d.org_id&&d.org_id!==HQ.org)return;const had=!!HQ.token;HQ.token=d.token||HQ.token;if(!had&&HQ.token&&typeof hqReload==='function')hqReload()});
   try{parent!==window&&parent.postMessage({type:'hq-ready',org_id:HQ.org},HQ.origin)}catch(e){}}
-async function hqFetch(method,query,body){const r=await fetch(HQ.api+(query?'?'+query:''),{method,headers:Object.assign({Authorization:'Bearer '+HQ.token},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+function hqBridge(op,payload){return new Promise((ok,no)=>{const id='q'+(++hqSeq);HQW[id]={ok,no};try{parent.postMessage(Object.assign({type:'hq-req',id,op,org_id:HQ.org},payload||{}),HQ.origin)}catch(e){delete HQW[id];no(e)}setTimeout(()=>{if(HQW[id]){delete HQW[id];no(new Error('timeout'))}},30000)})}
+async function hqFetch(method,query,body){if(HQ.bridge){const q=new URLSearchParams(query||'');if(method==='GET')return hqBridge('list');if(method==='DELETE')return hqBridge('delete',{room_id:q.get('room_id')});return hqBridge('save',{room_id:body.room_id,name:body.name,room_data:body.room_data})}const r=await fetch(HQ.api+(query?'?'+query:''),{method,headers:Object.assign({Authorization:'Bearer '+HQ.token},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
   if(r.status===401||r.status===403){try{parent.postMessage({type:'hq-token-expired',org_id:HQ.org},HQ.origin)}catch(e){}throw new Error('auth')}if(!r.ok)throw new Error('http '+r.status);return r.status===204?{}:r.json()}
 const FLOORT=['wood','wideplank','herringbone','chevron','carpet','tile','stone','vinyl'],FLOORN={wood:'Wood planks',wideplank:'Wide planks',herringbone:'Herringbone',chevron:'Chevron',carpet:'Carpet',tile:'Tiles',stone:'Stone',vinyl:'Vinyl'};
 const WOODY=t=>['wood','wideplank','herringbone','chevron'].includes(t);
@@ -990,7 +992,7 @@ async function autoRun(force){clearTimeout(AUTO.t);if(AUTO.busy){AUTO.again=true
     const nm=linked?'':((spec.rooms.length===groupRooms(r).length?p.name:'')||(r.label||r.name).replace(/\s*\(part\s*\d+\)\s*$/i,'')).trim()||'Room design';
     const keep=view.room;view.room=r.id;let pr;try{pr=libSave('room',{allowEmpty:true,name:nm,update:linked?linked.id:null})}finally{view.room=keep}
     const id=await pr;if(id){if(typeof id==='string'&&!linked){p.libs=p.libs||{};groupRooms(r).forEach(q=>delete p.libs[q.id]);p.libs[r.id]=id}p.syncedAt=new Date().toISOString();projStore()}else{ok=false;ids.forEach(x=>AUTO.dirty.add(x))}}
-  AUTO.busy=false;AUTO.state=ok?'saved':'err';autoPaint();renderProj();if(AUTO.again){AUTO.again=false;if(AUTO.dirty.size)autoSched()}}
+  AUTO.busy=false;AUTO.state=ok?(AUTO.dirty.size?'pending':'saved'):'err';autoPaint();renderProj();if(AUTO.again){AUTO.again=false;if(AUTO.dirty.size)autoSched()}}
 $('#saveDot').onclick=()=>{const r=room();if(r)AUTO.dirty.add(r.id);autoRun(true)};$('#bSaveNow').onclick=()=>{const r=room();if(!r){projMsg('Pick a room first.',1);return}AUTO.dirty.add(r.id);autoRun(true)};
 window.addEventListener('beforeunload',e=>{if(AUTO.state==='pending'||AUTO.state==='saving'||AUTO.state==='err'){autoRun(true);e.preventDefault();e.returnValue=''}});
 function projStore(){try{localStorage.setItem('rts-projects',JSON.stringify(PROJ))}catch(e){}}
@@ -3148,7 +3150,7 @@ $('#lpane').addEventListener('click',async e=>{const b=e.target.closest('[data-l
   libCloseAsk=null;libSave(k,{allowEmpty:k==='room'})});
 $('#lpane').addEventListener('input',e=>{if(e.target.id==='libQ'){libQ=e.target.value;const pos=e.target.selectionStart;renderLib();const q=$('#libQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}});
 $('#lpane').addEventListener('change',e=>{if(e.target.id==='libMine'){libMine=e.target.checked;renderLib()}});
-async function hqReload(){if(!HQ)return;if(!HQ.token){libMode='hq';libRows=[];renderLib();libMsg('Waiting for Huxley HQ to sign you in…',1);return}
+async function hqReload(){if(!HQ)return;if(!HQ.token&&!HQ.bridge){libMode='hq';libRows=[];renderLib();libMsg('Waiting for Huxley HQ to sign you in…',1);return}
   libMode='hq';renderLib();try{const j=await hqFetch('GET','org_id='+encodeURIComponent(HQ.org));libRows=(j.rooms||[]).map(x=>Object.assign({},x.room_data||{},{id:x.id,name:x.name||(x.room_data||{}).name,updatedAt:x.updated_at||(x.room_data||{}).updatedAt}));libLoaded=true;libMsg('');renderLib()}
   catch(e){libMsg(e.message==='auth'?'Your Huxley HQ sign-in has expired. Reload HQ and open Design again.':'Could not reach Huxley HQ to load your designs. Check your connection and reload.',1);renderLib()}}
 (async()=>{if(HQ){canWrite=true;await hqReload();return}let db=null;try{db=window.claude?await window.claude.use('db'):null;userCap=window.claude?await window.claude.use('user'):null}catch(e){}

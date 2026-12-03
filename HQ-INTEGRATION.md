@@ -40,7 +40,17 @@ Messages the studio sends to HQ (target origin `https://hq.huxleyandpartners.com
 - `{ type: 'hq-ready', org_id }` on load
 - `{ type: 'hq-token-expired', org_id }` when the API answers 401/403
 
-## 2. API contract (as implemented)
+## 1b. Bridge mode (what Huxley HQ uses)
+
+Embed with `?org_id=ORG_ID&bridge=1`. The studio then never calls an API or holds a token: it asks the page around it.
+
+- Studio → HQ: `{ type: 'hq-req', id, op: 'list' | 'save' | 'delete', org_id, room_id?, name?, room_data? }`
+- HQ → studio: `{ type: 'hq-res', id, ok: true, data }` or `{ type: 'hq-res', id, ok: false, error, status? }`
+- `list` returns `{ rooms: [{ id, name, room_data, updated_at }] }`, `save` returns `{ id }`.
+
+HQ must check `event.source === iframe.contentWindow` and `event.origin === 'https://sebastianhuxley.github.io'`, then run its own signed-in server functions.
+
+## 2. API contract (REST mode, optional)
 
 Base: `https://hq.huxleyandpartners.com/api/public/design-sync`, header `Authorization: Bearer <token>`.
 
