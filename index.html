@@ -881,9 +881,13 @@ function wallSide(g,r,s,M){
     else{box(sg,0.75,0.85,0.02,u,0.43,bd+0.006,soot);if(f.style==='stove'){box(sg,0.5,0.52,0.36,u,0.04+0.3,bd+0.2,iron);box(sg,0.36,0.3,0.01,u,0.36,bd+0.385,mat('#2a2522',{roughness:.2,metalness:.2}));const fl=new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.065,0.35,16),iron);fl.position.set(u,0.73,bd+0.2);fl.castShadow=true;sg.add(fl)}}
   });
   /* light caps on the cut ends of the wall, so an exposed end reads as a clean section instead of a dark shadowed sliver */
-  {const capM=capMat(r.walls.colour);[[0,-1],[L,1]].forEach(([u,dir])=>{if(os.some(o=>o.joined&&(dir<0?o.u0<0.06:o.u1>L-0.06)))return;const c=new THREE.Mesh(new THREE.PlaneGeometry(T,H),capM);c.rotation.y=dir*Math.PI/2;c.position.set(u+dir*0.0008,H/2,-T/2);c.userData.cap=1;sg.add(c)})}
+  {const capM=capMat(bodyCol(r));[[0,-1],[L,1]].forEach(([u,dir])=>{if(os.some(o=>o.joined&&(dir<0?o.u0<0.06:o.u1>L-0.06)))return;const c=new THREE.Mesh(new THREE.PlaneGeometry(T,H),capM);c.rotation.y=dir*Math.PI/2;c.position.set(u+dir*0.0008,H/2,-T/2);c.userData.cap=1;sg.add(c)})}
   sg.userData.side=s;return sg;
 }
+/* the colour of a wall's body (cut ends, joints, dormer sides): under wallpaper the paint colour is hidden, so use the paper's own average tone */
+const wpAvg=new Map();function bodyCol(r){const P=r.paper;if(!P||P.kind==='none'||!SIDES.some(sd=>P.walls[sd]))return r.walls.colour;const k=P.kind+'|'+(P.col||'');if(wpAvg.has(k))return wpAvg.get(k);let out='#ece6dc';
+  try{if(!P.kind.startsWith('u:')){const src=wallpaperCanvas(P.kind,P.col||WPDEF[P.kind]),c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(src,0,0,1,1);const d=x.getImageData(0,0,1,1).data;out='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  wpAvg.set(k,out);return out}
 const capMats=new Map();function capMat(col){if(!capMats.has(col)){const c=lin(col).clone?lin(col).clone():new THREE.Color(col);c.multiplyScalar(0.86);capMats.set(col,new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}))}return capMats.get(col)}
 function slopeTxt(r){const SI=slopeInfo(r);if(!SI.length)return'';const gab=SIDES.filter(s=>!r.slopes[s].on);
   return`\nSLOPED CEILING (loft room): the flat ceiling is ${r.h.toFixed(2)} m high. `+SI.map(I=>`The ${I.s} side slopes: ${I.k.toFixed(2)} m high at the ${I.s} wall, rising ${Math.tan(I.p).toFixed(2)} m per metre out from it, reaching the flat ceiling ${I.run.toFixed(2)} m out`).join('. ')+`. Gable (full-height) walls: ${gab.join(', ')||'none'}.
@@ -931,7 +935,7 @@ function buildRoof(g,r,SG,cm,M){const RP=returnPatches(g,r,SG,cm);
   if(RP.length){g.updateWorldMatrix(true,true);RP.forEach(({sd,a,b})=>{const sg=SG[sd];if(!sg)return;const me=lineOf(r,sd),F=frame(r,sd),k=Math.min(r.slopes[sd].knee,r.h-0.1),cap=new THREE.Plane(new THREE.Vector3(0,-1,0),k+0.002),bb=new THREE.Box3(),cv=new THREE.Vector3();
     sg.traverse(o=>{if(!o.isMesh||o.userData.skip)return;bb.setFromObject(o).getCenter(cv);const u=sd==='N'||sd==='S'?cv.x:cv.z;if(u<a-0.01||u>b+0.01)return;const ms=o.material;if(!ms||Array.isArray(ms))return;const c=ms.clone();c.clippingPlanes=(ms.clippingPlanes||[]).concat([cap]);c.clipShadows=true;o.material=c;o.userData.retCap=cap})})}
   const SI=slopeInfo(r);if(!SI.length)return;roofPlanes[r.id]=SI.map(I=>I.plane);
-  const dormers=[],cheekM=mat(r.walls.colour,{roughness:.93,side:THREE.DoubleSide,shadowSide:THREE.DoubleSide}),liningM=mat(r.ceiling.colour,{roughness:.9});
+  const dormers=[],cheekM=mat(bodyCol(r),{roughness:.93,side:THREE.DoubleSide,shadowSide:THREE.DoubleSide}),liningM=mat(r.ceiling.colour,{roughness:.9});
   SI.forEach(I=>{const sg=SG[I.s],L=I.F.L,{p,k}=I,holes=[];
     const G=new THREE.Group();G.position.set(0,k,0);G.rotation.x=Math.PI/2-p;G.userData.slope=I.s;sg.add(G);roofBits.push(Object.assign({o:G,room:r.id},sideRef(r,I.s)));
     r.openings.forEach(o=>{if(o.wall!==I.s||o.kind!=='window'||!o.dormer)return;const u=I.F.flip?L-o.offset:o.offset,w=Math.min(o.width,L-0.1),u0=clamp(u-w/2,0.03,L-0.03),u1=clamp(u+w/2,0.03,L-0.03),top=Math.min(r.h-0.06,o.sill+o.height);if(top<=k+0.05||u1-u0<0.2)return;
@@ -968,7 +972,7 @@ function buildRoof(g,r,SG,cm,M){const RP=returnPatches(g,r,SG,cm);
 }
 function buildRoom(r,root){
   const g=new THREE.Group();g.userData.room=r.id;roomGroups.push(g);root.add(g);const cx=r.x+r.w/2,cz=r.z+r.d/2;
-  const M={wall:mat(r.walls.colour,{roughness:.93}),upper:mat(r.upperWall.colour,{roughness:.93}),cove:mat(r.coving.colour,{roughness:.8,side:THREE.DoubleSide}),trim:mat(r.skirting.colour,{roughness:.45})};
+  const M={wall:mat(bodyCol(r),{roughness:.93}),upper:mat(r.paper&&r.paper.kind!=='none'&&r.paper.part!=='below'?bodyCol(r):r.upperWall.colour,{roughness:.93}),cove:mat(r.coving.colour,{roughness:.8,side:THREE.DoubleSide}),trim:mat(r.skirting.colour,{roughness:.45})};
   const fl=new THREE.Mesh(floorGeo(r,r.w,r.d,cx,cz),floorMat(r));fl.rotation.x=-Math.PI/2;fl.position.set(cx,0.001,cz);fl.receiveShadow=true;fl.userData.floor=r.id;floors.push(fl);g.add(fl);
   const cm=new THREE.MeshStandardMaterial({color:lin(r.ceiling.colour),roughness:.95,side:THREE.DoubleSide,shadowSide:THREE.DoubleSide});
   const ce=new THREE.Mesh(new THREE.PlaneGeometry(r.w+0.02,r.d+0.02),cm);ce.rotation.x=Math.PI/2;ce.position.set(cx,r.h,cz);ce.castShadow=true;ce.receiveShadow=true;g.add(ce);ceilings.push(ce);
