@@ -1973,13 +1973,15 @@ var LASTF=null,OPENM=false;const OPN=new Set();let openHover=null,openHelper=nul
 function frontWrap(g,args){if(g.userData&&g.userData.front)return front0(g,...args);const[x0,x1,y0,y1,z]=args;const fg=new THREE.Group();fg.userData.front={x0,x1,y0,y1,z};g.add(fg);const r=front0(fg,...args);LASTF={g,fg};return r}
 /* after a piece is built: hinge every door at its edge, give every drawer a box, and hollow out the cupboards behind doors with shelves or a hanging rail */
 function openPrep(it,g,IM){const fronts=[];g.traverse(n=>{if(n.userData&&n.userData.front&&!(n.parent&&n.parent.userData&&n.parent.userData.front))fronts.push(n)});if(!fronts.length)return;
-  const inner=IM.cupIn||IM.inner||IM.carcass,metal=IM.metal||IM.hw,doors=[];
+  const inner=IM.cupIn||IM.inner||IM.carcass,metal=IM.metal||IM.hw,doors=[];const DP=[];
   fronts.forEach(fg=>{const u=fg.userData.front,w=u.x1-u.x0,h=u.y1-u.y0,cx=(u.x0+u.x1)/2,kind=u.kind;if(!kind)return;if(kind==='drawer'&&(u.y0+(it.elev||0))>1.1)return;const par=fg.parent,pv=new THREE.Group();par.add(pv);
-    if(kind==='door'){const hingeL=u.hx==null?true:u.hx>cx,px=hingeL?u.x0:u.x1;box(fg,w-0.008,h-0.008,0.008,cx,(u.y0+u.y1)/2,u.z-0.005,IM.paint,false);pv.position.set(px,0,u.z);fg.position.set(-px,0,-u.z);pv.add(fg);pv.userData.openable={kind:'door',dir:hingeL?-1:1,t:0};doors.push(u)}
+    if(kind==='door'){const hingeL=u.hx==null?true:u.hx>cx,px=hingeL?u.x0:u.x1;box(fg,w-0.008,h-0.008,0.008,cx,(u.y0+u.y1)/2,u.z-0.005,IM.paint,false);pv.position.set(px,0,u.z);fg.position.set(-px,0,-u.z);pv.add(fg);pv.userData.openable={kind:'door',dir:hingeL?-1:1,t:0,hx:px,pv};doors.push(u);DP.push(pv)}
     else{pv.add(fg);const dd=clamp(u.z-0.06,0.18,0.5),hb=clamp(h-0.07,0.06,0.26),bw=Math.max(0.05,w-0.05),yb=u.y0+0.03,zb=u.z-dd/2-0.002;
       const ob=IM.innerBase||inner;box(fg,bw,0.012,dd,cx,yb,zb,ob,false);box(fg,0.012,hb,dd,cx-bw/2+0.006,yb+hb/2,zb,ob,false);box(fg,0.012,hb,dd,cx+bw/2-0.006,yb+hb/2,zb,ob,false);box(fg,bw,hb,0.012,cx,yb+hb/2,u.z-dd,ob,false);
       if(inner!==ob){const iw=bw-0.024,ih=hb-0.006;box(fg,iw,0.002,dd-0.024,cx,yb+0.0065,zb,inner,false);box(fg,0.002,ih,dd-0.024,cx-bw/2+0.0125,yb+0.006+ih/2,zb,inner,false);box(fg,0.002,ih,dd-0.024,cx+bw/2-0.0125,yb+0.006+ih/2,zb,inner,false);box(fg,iw,ih,0.002,cx,yb+0.006+ih/2,u.z-dd+0.0065,inner,false);box(fg,iw,ih,0.002,cx,yb+0.006+ih/2,u.z-0.0255,inner,false)}
       pv.userData.openable={kind:'drawer',dz:dd*0.8,t:0}}});
+  /* doors stop short of 90° so they never pass through a side wall; two doors hinged on the same upright stop sooner so they don't cross */
+  DP.forEach(a=>{const ua=a.userData.openable;ua.max=1.48;const wa=new THREE.Vector3();a.getWorldPosition(wa);DP.forEach(b=>{if(a===b)return;const ub=b.userData.openable;if(ub.dir===ua.dir)return;const wb=new THREE.Vector3();b.getWorldPosition(wb);if(Math.abs(wa.x-wb.x)+Math.abs(wa.z-wb.z)<0.05&&Math.abs(wa.y-wb.y)<0.01)ua.max=1.2})});
   if(!doors.length)return;
   g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert();const cars=[];
   g.traverse(n=>{if(!n.isMesh||n.material!==IM.carcass||!n.geometry||n.geometry.type!=='BoxGeometry')return;for(let a=n.parent;a;a=a.parent)if(a.userData&&(a.userData.front||a.userData.openable))return;cars.push(n)});
@@ -1995,8 +1997,8 @@ function openHit(e){if(!designGroup)return null;const b=cv.getBoundingClientRect
   const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};const hits=ray.intersectObject(designGroup,true);for(const h of hits){if(!vis(h.object))continue;for(let o=h.object;o;o=o.parent){if(o.userData&&o.userData.openable)return o}return null}return null}
 function openTap(e){const pv=openHit(e);if(!pv)return;const u=pv.userData.openable;u.target=u.target?0:1;OPN.add(pv)}
 function openStep(dt){if(!OPN.size)return;const k=1-Math.exp(-dt*7);OPN.forEach(pv=>{const u=pv.userData.openable;u.t+=((u.target||0)-u.t)*k;if(Math.abs((u.target||0)-u.t)<0.002){u.t=u.target||0;OPN.delete(pv)}
-  if(u.kind==='door')pv.rotation.y=u.dir*1.75*u.t;else pv.position.z=u.dz*u.t})}
-function openAllNow(v){if(!designGroup)return;designGroup.traverse(o=>{const u=o.userData&&o.userData.openable;if(!u)return;u.t=u.target=v;if(u.kind==='door')o.rotation.y=u.dir*1.75*v;else o.position.z=u.dz*v})}
+  if(u.kind==='door')pv.rotation.y=u.dir*(u.max||1.5)*u.t;else pv.position.z=u.dz*u.t})}
+function openAllNow(v){if(!designGroup)return;designGroup.traverse(o=>{const u=o.userData&&o.userData.openable;if(!u)return;u.t=u.target=v;if(u.kind==='door')o.rotation.y=u.dir*(u.max||1.5)*v;else o.position.z=u.dz*v})}
 function openAll(v){if(!designGroup)return;designGroup.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=v;OPN.add(o)}})}
 function openSet(on){OPENM=on;$('#bOpen').setAttribute('aria-pressed',on);$('#openBar').hidden=!on;cv.style.cursor='';if(!on){openAll(0);if(openHelper){scene.remove(openHelper);openHelper=null}}else{sel=null;hsel=null;try{updateSel()}catch(e){}['#hpop','#fpop','#xpop','#gpop','#tpop','#rpop'].forEach(q=>{const el=$(q);if(el)el.hidden=true})}}
 function doorsRow(g,it,S,M,W,y0,y1,z,o){const n=Math.max(1,Math.round(W/0.5)),bw=W/n;
@@ -3153,7 +3155,7 @@ function pReset(k){return`<div class="row" style="margin-top:8px"><button data-p
 const FITN={shelf:'Shelf',rail:'Hanging rail',drawers:'Drawers',shoes:'Shoe rack',tray:'Pull-out tray'};
 function layDefault(W,IH){const n=Math.max(1,Math.round(W/0.6)),bays=[];for(let i=0;i<n;i++){const k=n===1?0:i%3;let fit;
   if(k===0)fit=[{t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37}];else if(k===1)fit=[{t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37},{t:'shelf',y:IH/2},{t:'rail',y:IH/2-0.07}];else fit=[{t:'shelf',y:IH-0.3},{t:'shelf',y:IH-0.65},{t:'shelf',y:IH-1.0},{t:'drawers',y:0,n:3}];
-  bays.push({w:W/n,doors:1,hinge:i%2?'r':'l',glass:false,fit})}if(n===1)bays[0].doors=W>0.75?2:1;return{bays}}
+  bays.push({w:W/n,doors:1,hinge:i<(n-1)/2||(n%2&&i===(n-1)/2)?'l':'r',glass:false,fit})}if(n===1)bays[0].doors=W>0.75?2:1;return{bays}}
 const LPRE={long:IH=>[{t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37}],double:IH=>[{t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37},{t:'shelf',y:IH/2},{t:'rail',y:IH/2-0.07}],shelves:IH=>{const a=[];for(let y=0.35;y<IH-0.15;y+=0.35)a.push({t:'shelf',y});return a},chest:IH=>{const a=[{t:'drawers',y:0,n:3}];for(let y=0.9;y<IH-0.15;y+=0.35)a.push({t:'shelf',y});return a},shoes:IH=>{const a=[];for(let y=0.08;y<IH*0.55;y+=0.26)a.push({t:'shoes',y});a.push({t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37});return a}};
 const LPREN={long:'Long hang',double:'Double hang',shelves:'Shelves',chest:'Drawers & shelves',shoes:'Shoes & hanging'};
 function fitH(f){return f.t==='drawers'?(f.n||3)*0.2:f.t==='shoes'?0.12:f.t==='tray'?0.1:f.t==='rail'?0.04:0.02}
@@ -3216,7 +3218,7 @@ function layBody(c){const G=layGet(c);if(!G)return'';const{T,L}=G,b=L.bays[clamp
     ${b.doors!==0?`<label class="opt" style="margin-top:8px"><input type="checkbox" data-lglass ${b.glass?'checked':''}> Glazed door${b.doors===2?'s':''}</label>`:''}`}`}
 function layCommit(L){const c=curItem();if(!c)return;const T=layTarget(c);if(!T)return;pieceMut(it=>T.set(L,it))}
 function layEdit(fn){const c=curItem();if(!c)return;const G=layGet(c);if(!G)return;fn(G.L,G.T);layCommit(G.L)}
-function layOpenNow(){const c=curItem(),g=c&&pieceGroupOf(c);if(!g)return;g.traverse(o=>{const u=o.userData&&o.userData.openable;if(!u)return;const v=LAY.view==='inside'?1:0;u.t=u.target=v;if(u.kind==='door')o.rotation.y=u.dir*1.75*v;else o.position.z=u.dz*v})}
+function layOpenNow(){const c=curItem(),g=c&&pieceGroupOf(c);if(!g)return;g.traverse(o=>{const u=o.userData&&o.userData.openable;if(!u)return;const v=LAY.view==='inside'?1:0;u.t=u.target=v;if(u.kind==='door')o.rotation.y=u.dir*(u.max||1.5)*v;else o.position.z=u.dz*v})}
 function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=DOORS.includes(it.door)?it.door:roomDoor(r),hsR=roomHS(r),hs=Object.assign({},hsR,it.hs||{}),I=it.interior||d.interior,pm=plinthMode(r,d,it),wn=WALLN[it.wall]||'';
   let price='';try{price=money(priceOf(it,S))}catch(e){}
   const tall=['joinery','wardrobe','tall','shelving'].includes(it.type),hasFronts=it.type!=='panelling'&&it.type!=='shelving'||(it.opts&&it.opts.cupboards);
