@@ -3142,7 +3142,7 @@ function roomPanels(r){const out=[];groupRooms(r).forEach(q=>design(q).items.for
 function roomHS(r){const d=design(r);return Object.assign({type:styleOf(d.style).handle,orient:'auto',finish:'auto',size:'m'},d.hs||{})}
 function dAcc(k,title,val,body){return`<details class="dacc" data-acc="${k}" ${DACC.has(k)?'open':''}><summary><span>${title}</span><em>${esc(val||'')}</em></summary><div class="dab">${body}</div></details>`}
 /* ---------- the Design tab, dedicated to the selected piece ---------- */
-var PACC=new Set(['size']),LASTSELK='';
+var PACC=new Set(),LASTSELK='';
 function pAcc(k,title,val,body,own){return`<details class="dacc" data-pacc="${k}" ${PACC.has(k)?'open':''}><summary><span>${title}</span><em>${own?'':'<i class="rs">Room · </i>'}${esc(val||'')}</em></summary><div class="dab">${body}</div></details>`}
 function pName(it){if(it.type==='joinery'){const zs=it.zones||[];return zs.length===1?zcat(zs[0].t).name:zs.map(z=>zcat(z.t).name).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3).join(' · ')}return(cat().items[it.type]||{}).name||it.type}
 function pReset(k){return`<div class="row" style="margin-top:8px"><button data-preset="${k}">Use the room setting</button></div>`}
