@@ -1971,12 +1971,12 @@ const GEN={
         for(let i=0;i<n;i++){const px0=a+i*pw+(i===0?fr:fr/2),px1=a+(i+1)*pw-(i===n-1?fr:fr/2),pw2=px1-px0,ph=y1-y0-2*fr;if(pw2<0.05||ph<0.05)continue;const pc=(px0+px1)/2,py=(y0+y1)/2;
           box(g,pw2,ph,0.002,pc,py,base+0.001,PV(i+3),false);contact(g,pw2,0.035,pc,y1-fr-0.0175,base+0.0035,false);contact(g,pw2,0.018,pc,y0+fr+0.009,base+0.0035,true)}
         shadows(base+t)}})},
-  cabinet(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=0.1,tp=0.035,ch=H-tp;
+  cabinet(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.1),tp=0.035,ch=H-tp;
     box(g,W,ch-pl,D-0.02,0,pl+(ch-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.08,0,pl/2,(D-0.08)/2,M.plinth||M.dark);
     box(g,W+0.01,tp,D+0.02,0,ch+tp/2,(D+0.02)/2,it.opts.oak||S.wood?M.timber:mat('#ebe8e1',{roughness:.3}));
     doorsRow(g,it,S,M,W,pl,ch,D-0.02,{drawers:it.opts.drawers,hy:'top'})},
   wallUnit(g,it,S,M){const W=it.width,H=it.height,D=it.depth;box(g,W,H,D-0.02,0,H/2,(D-0.02)/2,M.carcass);doorsRow(g,it,S,M,W,0,H,D-0.02,{hy:'bottom',glazed:it.opts.glazed})},
-  tall(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=0.07;box(g,W,H-pl,D-0.02,0,pl+(H-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.06,0,pl/2,(D-0.06)/2,M.plinth||M.dark);doorsRow(g,it,S,M,W,pl,H,D-0.02,{hy:'mid',split:H>2.15})},
+  tall(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.07);box(g,W,H-pl,D-0.02,0,pl+(H-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.06,0,pl/2,(D-0.06)/2,M.plinth||M.dark);doorsRow(g,it,S,M,W,pl,H,D-0.02,{hy:'mid',split:H>2.15})},
   wardrobe(g,it,S,M){GEN.tall(g,it,S,M);if(it.opts.cornice)box(g,it.width+0.05,0.07,it.depth+0.03,0,it.height-0.035,(it.depth+0.03)/2,M.paint)},
   shelving(g,it,S,M){const W=it.width,H=it.height,D=it.depth,t=0.022,C=M.carcass,L=SHLOOKS.includes(it.look)?it.look:'classic';
     const BK=['#7b8b8f','#b9a582','#8c5a4a','#e2ddd2','#4f5d6b','#a7b39b','#c6a49a'];let sd=7+Math.round(W*13);const rr=()=>(sd=(sd*9301+49297)%233280)/233280;const FILL=it.fill||'some',PB=FILL==='full'?0.85:0.6;
@@ -2339,11 +2339,11 @@ const GZ={
       [x0+0.03,x1-0.03].forEach((x,k)=>{const lowEnd=(dir<0)===(k===1),hh2=(lowEnd?r:top)+0.85;if(RS.metal){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.019,0.019,hh2,16),RS.mt);p.position.set(x,hh2/2,D-0.05);p.castShadow=true;rg.add(p)}else box(rg,0.045,hh2,0.045,x,hh2/2,D-0.05,RS.mt)});
       if(c.it.opts.led){const s=box(g,L,0.01,0.012,cx,(top+r)/2+0.82,D-0.075,M.led,false);s.rotation.z=a}}},
   wardrobe(g,x0,x1,H,D,c){const{S,M}=c,w=x1-x0,cx=(x0+x1)/2,sg=new THREE.Group();sg.position.x=cx;g.add(sg);const top=c.under?H:H-(c.it.opts.cornice?0.17:0.11);
-    box(sg,w,top-0.07,D-0.03,0,0.07+(top-0.07)/2,(D-0.03)/2,M.carcass);box(sg,w,0.07,D-0.07,0,0.035,(D-0.07)/2,M.plinth||M.dark);doorsRow(sg,{},S,M,w,0.07,top,D-0.03,{hy:'mid',split:top>2.25})},
+    const pl=plH(0.07);box(sg,w,top-pl,D-0.03,0,pl+(top-pl)/2,(D-0.03)/2,M.carcass);box(sg,w,pl,D-0.07,0,pl/2,(D-0.07)/2,M.plinth||M.dark);doorsRow(sg,{},S,M,w,pl,top,D-0.03,{hy:'mid',split:top>2.25})},
   shelves(g,x0,x1,H,D,c){const sg=new THREE.Group();sg.position.x=(x0+x1)/2;g.add(sg);const zo=c.zone.o;GEN.shelving(sg,{width:x1-x0,depth:D,height:c.under?H:H-0.03,look:zo.look,gap:zo.gap,bay:zo.bay,fill:zo.fill,back:zo.back,backCol:zo.backCol,opts:{cupboards:zo.cupboards}},c.S,c.M)},
   nook(g,x0,x1,H,D,c){const{S,M}=c,o=c.zone.o,w=x1-x0,cx=(x0+x1)/2,fz=D-0.02,sh=0.45,top=Math.min(H-0.2,2.05);
-    box(g,w,H,0.02,cx,H/2,0.01,M.inner);box(g,w,0.08,D-0.08,cx,0.04,(D-0.08)/2,M.plinth||M.dark);box(g,w,sh-0.115,D-0.03,cx,0.08+(sh-0.115)/2,(D-0.03)/2,M.carcass);
-    if(o.drawers){const n=w>1.2?2:1;for(let i=0;i<n;i++){const a=x0+i*w/n,f=front(g,a,a+w/n,0.08,sh-0.04,fz,S,M);handle(g,a+w/(2*n),sh-0.12,f,S,M,false)}}else fascia(g,x0,x1,0.08,sh-0.04,fz,S,M);
+    box(g,w,H,0.02,cx,H/2,0.01,M.inner);const pl=plH(0.08);box(g,w,pl,D-0.08,cx,pl/2,(D-0.08)/2,M.plinth||M.dark);box(g,w,sh-pl-0.035,D-0.03,cx,pl+(sh-pl-0.035)/2,(D-0.03)/2,M.carcass);
+    if(o.drawers){const n=w>1.2?2:1;for(let i=0;i<n;i++){const a=x0+i*w/n,f=front(g,a,a+w/n,pl,sh-0.04,fz,S,M);handle(g,a+w/(2*n),sh-0.12,f,S,M,false)}}else fascia(g,x0,x1,pl,sh-0.04,fz,S,M);
     box(g,w,0.035,D,cx,sh-0.017,D/2,M.timber);box(g,w-0.04,0.09,D-0.08,cx,sh+0.045,D/2-0.01,M.bedding);
     [-1,0,1].forEach(k=>{if(k===0&&w<1.2)return;const cu=box(g,0.4,0.36,0.12,cx+k*w*0.3,sh+0.26,0.1,k?M.pillow:M.bedding);cu.rotation.x=-0.2});
     box(g,w,H-top,D-0.02,cx,(top+H)/2,(D-0.02)/2,M.carcass);box(g,w*0.45,0.025,0.2,cx+w*0.22,1.5,0.12,M.carcass);
@@ -2351,8 +2351,8 @@ const GZ={
     if(c.it.opts.arch)archFrame(g,x0,x1,sh+0.04,top+0.13,fz-0.026,M.paint);else{box(g,0.07,top-sh,0.025,x0+0.035,(top+sh)/2,fz-0.012,M.paint);box(g,0.07,top-sh,0.025,x1-0.035,(top+sh)/2,fz-0.012,M.paint)}
     if(c.it.opts.led)box(g,w-0.12,0.012,0.02,cx,top-0.015,D-0.12,M.led,false);if(o.lights)sconce(g,x0+0.22,1.25,c)},
   windowSeat(g,x0,x1,H,D,c){const{S,M}=c,o=c.zone.o,w=x1-x0,cx=(x0+x1)/2,fz=D-0.02,sh=0.45;
-    box(g,w,0.08,D-0.08,cx,0.04,(D-0.08)/2,M.plinth||M.dark);box(g,w,sh-0.115,D-0.03,cx,0.08+(sh-0.115)/2,(D-0.03)/2,M.carcass);
-    if(o.drawers){const n=Math.max(1,Math.round(w/0.6));for(let i=0;i<n;i++){const a=x0+i*w/n,f=front(g,a,a+w/n,0.08,sh-0.04,fz,S,M);handle(g,a+w/(2*n),sh-0.12,f,S,M,false)}}else fascia(g,x0,x1,0.08,sh-0.04,fz,S,M);
+    const pl=plH(0.08);box(g,w,pl,D-0.08,cx,pl/2,(D-0.08)/2,M.plinth||M.dark);box(g,w,sh-pl-0.035,D-0.03,cx,pl+(sh-pl-0.035)/2,(D-0.03)/2,M.carcass);
+    if(o.drawers){const n=Math.max(1,Math.round(w/0.6));for(let i=0;i<n;i++){const a=x0+i*w/n,f=front(g,a,a+w/n,pl,sh-0.04,fz,S,M);handle(g,a+w/(2*n),sh-0.12,f,S,M,false)}}else fascia(g,x0,x1,pl,sh-0.04,fz,S,M);
     box(g,w+0.02,0.035,D+0.01,cx,sh-0.017,D/2,M.timber);box(g,w-0.04,0.08,D-0.06,cx,sh+0.04,D/2,M.bedding);[-1,1].forEach(k=>{const cu=box(g,0.38,0.34,0.11,cx+k*w*0.28,sh+0.24,0.09,M.pillow);cu.rotation.x=-0.2})},
   desk(g,x0,x1,H,D,c){const{S,M}=c,o=c.zone.o,w=x1-x0,cx=(x0+x1)/2,dd=Math.min(D,0.62),top=0.74,dress=o.kind==='dressing';
     if(!dress&&o.look&&o.look!=='classic'&&o.look!=='floating'){if(DKBUILT.includes(o.look)){builtDesk(g,cx,w,dd,top,o.low?top+0.85:H,o.look,{topPaint:o.topPaint},S,M);return}const sg=new THREE.Group();sg.position.x=cx;g.add(sg);GEN.desk(sg,{width:w,height:top,depth:dd,look:o.look,opts:{pedestal:w>=1.2}},S,M);return}
@@ -2728,6 +2728,7 @@ function plinthStyle(r,d,it,g,IM){if(it.type==='panelling'||!IM.plinth)return;co
     n.geometry=new THREE.BoxGeometry(x1-x0,h,dep);n.position.set((x0+x1)/2-off.x,b.min.y+h/2-off.y,z0+dep/2-off.z);n.material=IM.paint;
     if(mode==='skirting'){const m=moulding(g,'skirt',x1-x0,skH,0.022,(x0+x1)/2,0,zF-0.006,paint);m.userData.plinth=1;ends.push([x0,zF],[x1,zF])}});
   if(mode==='skirting'&&ends.length){ends.sort((a,b)=>a[0]-b[0]);[[ends[0],-1],[ends[ends.length-1],1]].forEach(([[x,zF],dir])=>{const zb=0.03,zf=zF+0.016;if(zf-zb<0.05)return;const m=moulding(g,'skirt',zf-zb,skH,0.022,0,0,0,paint);m.rotation.y=dir*Math.PI/2;m.position.set(x,0,(zb+zf)/2);m.userData.plinth=1})}}
+var PLH=null;function plH(v){return PLH?Math.max(v,PLH):v}
 var ppAt=null;function openPlinthPop(x,y){[[hpop,closeHandlePop],[fpop,closeFrontPop],[rpop,closeRailPop]].forEach(([p,f])=>{if(!p.hidden)f()});ppAt={x,y};tpAt={x,y};renderPlinthPop()}
 function renderPlinthPop(){const c=selItem();if(!c){tpop.hidden=true;return}const cur=plinthMode(c.r,c.d,c.it),st=tpop.scrollTop;tpop.dataset.mode='plinth';
   const ic={recess:'<svg viewBox="0 0 40 30" width="40" height="30"><rect x="4" y="3" width="32" height="19" rx="1" fill="currentColor" opacity=".35"/><rect x="9" y="22" width="22" height="5" fill="currentColor" opacity=".8"/></svg>',flush:'<svg viewBox="0 0 40 30" width="40" height="30"><rect x="4" y="3" width="32" height="19" rx="1" fill="currentColor" opacity=".35"/><rect x="4" y="22" width="32" height="5" fill="currentColor" opacity=".8"/></svg>',skirting:'<svg viewBox="0 0 40 30" width="40" height="30"><rect x="4" y="3" width="32" height="19" rx="1" fill="currentColor" opacity=".35"/><path d="M2 18h36v2.5h-1.5v1.5H38v5H2v-5h1.5v-1.5H2z" fill="currentColor" opacity=".9"/></svg>'};
@@ -2841,7 +2842,8 @@ function buildDesign(){
         const trim={lo:false,hi:false};if(it.wall==='E'||it.wall==='W'){[['lo','N'],['hi','S']].forEach(([k,pw])=>{if(k==='lo'?it.offset-it.width/2>0.03:it.offset+it.width/2<L0-0.03)return;const Lp=wallLen(r,pw),cx=it.wall==='W'?0:Lp;
           if(d.items.some(o=>o.type==='panelling'&&o.wall===pw&&o.height>=it.height-0.01&&Math.abs((pw==='N'?0:0)+0)<1&&o.offset-o.width/2<=cx+0.03&&o.offset+o.width/2>=cx-0.03))trim[k]=true})}
         itG=Object.assign({},itG,{_cuts:cuts,_ext:F.flip?{l:ext.hi,r:ext.lo}:{l:ext.lo,r:ext.hi},_trim:F.flip?{l:trim.hi,r:trim.lo}:{l:trim.lo,r:trim.hi}})}
-      try{(GEN[it.type]||GEN.cabinet)(g,itG,S,IM)}finally{SLOPECTX=null}HC=null;try{plinthStyle(r,d,it,g,IM)}catch(e){console.warn('plinth',e)}
+      try{PLH=it.type!=='panelling'&&plinthMode(r,d,it)==='skirting'?plinthSkH(r)+0.012:null}catch(e){PLH=null}
+      try{(GEN[it.type]||GEN.cabinet)(g,itG,S,IM)}finally{SLOPECTX=null;PLH=null}HC=null;try{plinthStyle(r,d,it,g,IM)}catch(e){console.warn('plinth',e)}
       addLEDs(it,g);backing(it,g,IM);if(!it._leg)try{scribeFill(r,it,g,IM,d.items)}catch(e){}
       if(scribeToSlopes(r,it,g,IM.paint))SCRIBED.add(it);else SCRIBED.delete(it);
       g.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.userData.item=i;n.userData.iroom=r.id}})})});
