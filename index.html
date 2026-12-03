@@ -1973,7 +1973,7 @@ function openPrep(it,g,IM){const fronts=[];g.traverse(n=>{if(n.userData&&n.userD
   cars.forEach(n=>{if(!n.geometry.boundingBox)n.geometry.computeBoundingBox();const b=n.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,n.matrixWorld)),H=b.max.y-b.min.y,W=b.max.x-b.min.x,D=b.max.z-b.min.z;if(W<0.25||H<0.3||D<0.2)return;
     const cover=doors.filter(u=>u.x0>=b.min.x-0.03&&u.x1<=b.max.x+0.03&&u.z>=b.max.z-0.02&&Math.min(u.y1,b.max.y)-Math.max(u.y0,b.min.y)>H*0.4);if(!cover.length)return;
     const t=0.018,C=IM.carcass,cx=(b.min.x+b.max.x)/2,cy=(b.min.y+b.max.y)/2,cz=(b.min.z+b.max.z)/2;n.parent.remove(n);
-    box(g,W,H,t,cx,cy,b.min.z+t/2,inner);box(g,t,H,D,b.min.x+t/2,cy,cz,C);box(g,t,H,D,b.max.x-t/2,cy,cz,C);box(g,W,t,D,cx,b.max.y-t/2,cz,C);box(g,W,t,D,cx,b.min.y+t/2,cz,inner);
+    box(g,W,H,t,cx,cy,b.min.z+t/2,inner);box(g,t,H,D,b.min.x+t/2,cy,cz,C);box(g,t,H,D,b.max.x-t/2,cy,cz,C);box(g,W,t,D,cx,b.max.y-t/2,cz,C);box(g,W,t,D,cx,b.min.y+t/2,cz,inner);if(inner!==C){box(g,0.002,H-2*t,D-0.02,b.min.x+t+0.001,cy,cz-0.01,inner,false);box(g,0.002,H-2*t,D-0.02,b.max.x-t-0.001,cy,cz-0.01,inner,false);box(g,W-2*t,0.002,D-0.02,cx,b.max.y-t-0.001,cz-0.01,inner,false)}
     /* fittings: a hanging rail under a hat shelf in tall cupboards, otherwise shelves */
     const iw=W-2*t,id=D-0.03;if(H>1.3){const sy=b.max.y-0.3;box(g,iw,t,id,cx,sy,cz-0.01,inner);const rail=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,iw,12),metal);rail.rotation.z=Math.PI/2;rail.position.set(cx,sy-0.07,cz);g.add(rail);
       if(H>1.9){const n2=Math.max(1,Math.round(iw/0.5));for(let k=0;k<n2*3;k++){const hx=b.min.x+t+0.06+k*(iw-0.12)/Math.max(1,n2*3-1),hg=new THREE.Group();hg.position.set(hx,sy-0.07,cz);const hook=new THREE.Mesh(new THREE.TorusGeometry(0.018,0.003,6,12,Math.PI),metal);hook.position.y=0.002;hg.add(hook);const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.004,0.004,0.36,6),inner);arm.rotation.z=Math.PI/2;arm.rotation.x=0;arm.scale.set(1,1,1);arm.position.y=-0.06;hg.add(arm);hg.rotation.y=Math.PI/2;g.add(hg)}}}
@@ -2029,7 +2029,7 @@ const GEN={
       for(let i=0;i<n;i++){const x0=-W/2+t+i*bw,f=front(g,x0,x0+bw,0.08,ch-0.005,D,S,M);handle(g,i%2?x0+0.05:x0+bw-0.05,ch-0.1,f,S,M,true)}ys=ch}
     const head=L==='arched'?Math.min(0.3,(W/nb)*0.45):L==='scalloped'?0.12:0;const topY=H-t-head;
     for(let b=0;b<nb;b++){const xa=bx(b)+(b?t/2:t),xb=bx(b+1)-(b<nb-1?t/2:t),step=GAP,off=L==='staggered'&&b%2?step/2:0;
-      for(let y=ys+off;y<topY-0.28;y+=step){if(y>ys)box(g,xb-xa,t,D-0.02,(xa+xb)/2,y,D/2,C);if(L==='cubby'&&rr()<0.35){const bw=xb-xa-0.03,bh=Math.min(step-0.06,0.24);box(g,bw,bh,D*0.8,(xa+xb)/2,y+t/2+bh/2,D*0.45,mat(['#cbb48c','#b99b6e','#d8cbb4'][rr()*3|0],{roughness:.95}))}else books(xa,xb,y+t/2,D)}
+      for(let y=ys+off;y<topY-0.28;y+=step){if(y>ys)box(g,xb-xa,t,D-0.02,(xa+xb)/2,y,D/2,M.shelfIn||C);if(L==='cubby'&&rr()<0.35){const bw=xb-xa-0.03,bh=Math.min(step-0.06,0.24);box(g,bw,bh,D*0.8,(xa+xb)/2,y+t/2+bh/2,D*0.45,mat(['#cbb48c','#b99b6e','#d8cbb4'][rr()*3|0],{roughness:.95}))}else books(xa,xb,y+t/2,D)}
       if(L==='arched'){const w=xb-xa,cx=(xa+xb)/2,ys2=topY,rise=Math.min(w*0.5,head),P=[[xa,H-t],[xb,H-t],[xb,ys2]];for(let i=1;i<16;i++){const a=i/16*Math.PI;P.push([cx+Math.cos(a)*w/2,ys2+Math.sin(a)*rise])}P.push([xa,ys2]);extrudePoly(g,P,0.02,D-0.02,C)}}
     if(L==='scalloped'){const P=[[-W/2,H-t],[W/2,H-t]],n=Math.max(3,Math.round(W/0.16)),sw=W/n,yb=H-t-head;P.push([W/2,yb+0.03]);for(let i=n-1;i>=0;i--){const c0=-W/2+(i+0.5)*sw;for(let k=0;k<=8;k++){const a=k/8*Math.PI;P.push([c0+Math.cos(a)*sw/2,yb+0.03-Math.sin(a)*0.05])}}P.push([-W/2,yb+0.03]);extrudePoly(g,P,0.02,D-0.02,M.paint)}
     if(L==='library'){box(g,W+0.07,0.05,D+0.04,0,H+0.025,(D+0.04)/2,M.paint);box(g,W+0.04,0.03,D+0.02,0,H-0.015,(D+0.02)/2,M.paint);for(let i=0;i<=nb;i++)box(g,0.045,H-0.1,0.012,clamp(bx(i),-W/2+0.0225,W/2-0.0225),H/2+0.03,D+0.006,M.paint)}},
@@ -2871,7 +2871,7 @@ function buildDesign(){
   if(designGroup){scene.remove(designGroup);disposeAll(designGroup)}designGroup=new THREE.Group();scene.add(designGroup);designLights=[];designGlow=[];panelBits=[];
   spec.rooms.forEach(r=>{const d=spec.designs[r.id];if(!d||!d.items||!d.items.length)return;const S=styleOf(d.style);
     const Sb=S,LST=[];d.items.forEach((it,i)=>{LST.push([it,i]);['L','R'].forEach(sd=>{const lg=legItem(r,it,sd);if(lg)LST.push([lg,i])})});LST.forEach(([it,i])=>{const S=Object.assign({},Sb,DOORS.includes(d.door)?{door:d.door}:{},it.door?{door:it.door}:{},{glaze:GLAZES.includes(it.glaze)?it.glaze:null,glassTint:GTINT[it.glassTint]?it.glassTint:'clear'}),F=frame(r,it.wall),u=F.flip?F.L-it.offset:it.offset,wg=new THREE.Group();wg.position.set(F.ox,0,F.oz);wg.rotation.y=F.rot;wg.userData.room=r.id;designGroup.add(wg);if(it.type==='panelling'){const lo=lineOf(r,it.wall),NV={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[it.wall],ns=it.wall==='N'||it.wall==='S';panelBits.push({g:wg,room:r.id,nx:NV[0],nz:NV[1],cx:ns?r.x+r.w/2:lo.line,cz:ns?lo.line:r.z+r.d/2})}
-      const g=new THREE.Group();g.position.set(u,it.elev||0,0.004);g.userData={item:i,iroom:r.id,leg:it._leg||null};wg.add(g);HC={d,it,zone:null,zoneObj:null,k:{}};const IM=itemMats(S,it);{const SI=slopeInfo(r);SLOPECTX=SI.length?SI.map(I=>{const pl=I.plane.clone();pl.constant-=0.014;return pl}):null}
+      const g=new THREE.Group();g.position.set(u,it.elev||0,0.004);g.userData={item:i,iroom:r.id,leg:it._leg||null};wg.add(g);HC={d,it,zone:null,zoneObj:null,k:{}};const IM=itemMats(S,it);try{applyInterior(IM,it.interior||d.interior)}catch(e){}{const SI=slopeInfo(r);SLOPECTX=SI.length?SI.map(I=>{const pl=I.plane.clone();pl.constant-=0.014;return pl}):null}
       let itG=SLOPECTX&&it.opts&&it.opts.cornice&&slopeCuts(r,it)?Object.assign({},it,{opts:Object.assign({},it.opts,{cornice:false})}):it;
       /* a separate stairs piece (or bunk piece) butting up to this one works as if it were part of it: stairs reach the bed, the ladder goes, the side panel opens */
       if(it.type==='joinery'){const L0=F.L,uu=q=>F.flip?L0-q.offset:q.offset,a0=u-it.width/2,a1=u+it.width/2;let nl=null,nr=null,nlP=null,nrP=null;
@@ -3150,6 +3150,7 @@ function renderDesign(){const el=$('#dpane'),r=room();
     <p class="klab">Finish</p><div class="fins">${['auto','brass','antique','black','nickel','chrome','copper','oak','paint'].map(f=>`<button data-rht="finish:${f}" aria-pressed="${hs.finish===f}" title="${FLBL[f]}"><i style="background:${f==='auto'?'linear-gradient(135deg,#ddd 50%,#999 50%)':f==='paint'?esc(S.paint):FIN[f]}"></i>${FLBL[f]}</button>`).join('')}</div>
     <p class="klab">Size</p><div class="seg">${[['s','Small'],['m','Medium'],['l','Large']].map(([v,l])=>`<button data-rht="size:${v}" aria-pressed="${hs.size===v}">${l}</button>`).join('')}</div>
     <p class="klab">Direction</p><div class="seg">${[['auto','Automatic'],['v','Vertical'],['h','Horizontal']].map(([v,l])=>`<button data-rht="orient:${v}" aria-pressed="${hs.orient===v}">${l}</button>`).join('')}</div>`)}
+  ${dAcc('interior','Cupboard interiors',inLabel(d.interior),interiorBody(r,d))}
   ${dAcc('auto','Auto layout','',`<div class="fld"><span>Room type</span><div><select data-d="project">${C.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===P.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>
     <textarea data-d="brief" rows="2" placeholder="Brief, e.g. two kids aged 6 and 9, need a desk and lots of toy storage" style="height:auto;font:inherit;font-size:15px;width:100%">${esc(d.brief)}</textarea>
     <div class="row" style="margin-top:8px"><button class="pri" data-act="ai" ${sample?'':'disabled title="AI drafting works when this page is opened in Claude"'}>${d.items.length?'AI redesign':'AI draft'}</button><button data-act="quick">Quick layout</button><button data-act="clear" ${d.items.length?'':'disabled'}>Clear room</button><button data-act="stop" hidden>Stop</button></div>
@@ -3164,6 +3165,35 @@ function setRoomPanels(r,k){let P=roomPanels(r);const D=(PANK.find(x=>x[0]===k)|
   groupRooms(r).forEach(q=>{const dq=design(q);dq.items=dq.items.map(x=>x.type==='panelling'?(fixItem(x,q)||x):x)});save();buildDesign();renderDesign();renderQuote()}
 function setRoomHandle(r,prop,val){const strip=o=>{if(o&&o[prop]!==undefined)delete o[prop]};groupRooms(r).forEach(q=>{const d=design(q);d.items.forEach(x=>{if(prop==='type'&&x.handle)x.handle='style';strip(x.hs);for(const k in x.hov||{})strip(x.hov[k]);if(x.zones)x.zones.forEach(z=>strip(z.hs))});d.hs=Object.assign({},d.hs,{[prop]:val});d.items=d.items.map(x=>fixItem(x,q)||x)});save();buildDesign();renderDesign()}
 function cornIcon(k){const P={none:'M4 4h26',cove:'M4 4h22a8 8 0 0 0-8 8H4',ogee:'M4 4h22v2c-8 0-6 12-18 12H4',stepped:'M4 4h22v3h-4v3c0 6-6 6-10 6v2H8v3H4',victorian:'M4 4h24v2h-2v3h2v3h-3c0 6-6 8-10 8a2 2 0 0 1 0 4H8v3H4'};return`<svg viewBox="0 0 34 30" width="34" height="30" aria-hidden="true"><path d="M4 2v26" stroke="currentColor" stroke-width="1.5" opacity=".5" fill="none"/><path d="${P[k]}" fill="${k==='none'?'none':'currentColor'}" stroke="currentColor" stroke-width="${k==='none'?1.5:0}" opacity=".85"/></svg>`}
+/* ---------- cupboard interiors: timber veneers, paint or fabric linings ---------- */
+const INWOOD=[['lightoak','Light oak','#dcc29a'],['oak','Natural oak','#c39a68'],['ash','White ash','#e3d3b4'],['smoked','Smoked oak','#7f5d40'],['fumed','Fumed oak','#57402d'],['walnut','American walnut','#5f4231'],['cherry','Cherry','#9b5b3b'],['mahogany','Mahogany','#6d2f23'],['wenge','Wenge','#3a2b23']];
+const INPAINT=[['#f1ece3','Linen white'],['#dcd3c4','Stone'],['#c9d8e6','Powder blue'],['#a9c3d9','Sky'],['#d7c6c0','Blush'],['#c5cfbd','Sage'],['#e7d39a','Ochre'],['#2f3d55','Navy'],['#4b3a33','Chocolate']];
+const INFAB=[['linen','Linen'],['velvet','Velvet'],['grass','Grasscloth'],['suede','Suede']];
+const INFABC=['#d8cbb6','#b9a58a','#8f7d6a','#c9b8b0','#9fb0bd','#2f3d55','#5a6b52','#6e2f2a'];
+const inCache=new Map();
+function inFabricCanvas(kind,col){const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.fillStyle=col;x.fillRect(0,0,S,S);let sd=31;const rr=()=>(sd=(sd*9301+49297)%233280)/233280;
+  if(kind==='linen'){for(let i=0;i<S;i+=2){x.fillStyle=`rgba(255,255,255,${0.04+rr()*0.05})`;x.fillRect(0,i,S,1);x.fillStyle=`rgba(0,0,0,${0.03+rr()*0.05})`;x.fillRect(i,0,1,S)}for(let k=0;k<160;k++){x.fillStyle=`rgba(0,0,0,${0.05*rr()})`;x.fillRect(rr()*S,rr()*S,6+rr()*30,1.4)}}
+  else if(kind==='grass'){for(let i=0;i<S;i+=1){const a=rr();x.fillStyle=a>0.5?`rgba(255,250,235,${0.05+0.1*rr()})`:`rgba(40,30,15,${0.05+0.1*rr()})`;x.fillRect(0,i,S,1+(rr()<0.1?1:0))}for(let i=0;i<S;i+=64+rr()*40){x.fillStyle='rgba(0,0,0,.08)';x.fillRect(i,0,1.5,S)}}
+  else if(kind==='velvet'){for(let k=0;k<5000;k++){const v=rr();x.fillStyle=v>0.5?`rgba(255,255,255,${0.025*rr()})`:`rgba(0,0,0,${0.04*rr()})`;x.beginPath();x.arc(rr()*S,rr()*S,2+rr()*10,0,7);x.fill()}}
+  else{for(let k=0;k<9000;k++){x.fillStyle=rr()>0.5?`rgba(255,255,255,${0.03*rr()})`:`rgba(0,0,0,${0.05*rr()})`;x.fillRect(rr()*S,rr()*S,1.5,1.5)}}
+  return c}
+function interiorMat(I){if(!I||!I.k||I.k==='none')return null;const key=JSON.stringify(I);if(inCache.has(key))return inCache.get(key);let m=null;
+  if(I.k==='wood'){const w=INWOOD.find(q=>q[0]===I.v);m=woodMat(w?w[2]:'#c39a68')}
+  else if(I.k==='paint')m=mat(I.v||'#f1ece3',{roughness:.75});
+  else if(I.k==='fabric'){const t=new THREE.CanvasTexture(inFabricCanvas(I.v||'linen',I.c||'#d8cbb6'));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.repeat.set(3,3);m=new THREE.MeshStandardMaterial({map:t,roughness:I.v==='velvet'?1:0.92,metalness:0});if(envTex){m.envMap=envTex;m.envMapIntensity=I.v==='velvet'?0.25:0.12}}
+  inCache.set(key,m);return m}
+function applyInterior(IM,I){const m=interiorMat(I);if(!m)return;IM.inner=m;IM.back=m;IM.shelfIn=m}
+function inLabel(I){if(!I||!I.k||I.k==='none')return'Matches the paint';if(I.k==='wood')return(INWOOD.find(q=>q[0]===I.v)||[0,'Timber'])[1];if(I.k==='paint')return(INPAINT.find(q=>q[0]===I.v)||[0,'Painted'])[1];return(INFAB.find(q=>q[0]===I.v)||[0,'Fabric'])[1]+' lining'}
+var INTAB=null;
+function interiorBody(r,d){const I=d.interior||{k:'none'},tabk=INTAB||(I.k==='none'?'wood':I.k);
+  const woodSw=c=>`background:${c};background-image:repeating-linear-gradient(100deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),repeating-linear-gradient(95deg,rgba(255,255,255,.08) 0 2px,transparent 2px 9px)`;
+  let body='';if(tabk==='wood')body=`<div class="sw">${INWOOD.map(([k,l,c])=>`<button data-rin="wood:${k}" aria-pressed="${I.k==='wood'&&I.v===k}"><i style="${woodSw(c)}"></i>${l}</button>`).join('')}</div>`;
+  else if(tabk==='paint')body=`<div class="sw">${INPAINT.map(([c,l])=>`<button data-rin="paint:${c}" aria-pressed="${I.k==='paint'&&String(I.v).toLowerCase()===c}"><i style="background:${c}"></i>${l}</button>`).join('')}<label class="fcust"><input type="color" data-rinc value="${esc(I.k==='paint'?I.v:'#f1ece3')}"> Custom</label></div>`;
+  else body=`<div class="sw">${INFAB.map(([k,l])=>`<button data-rin="fabric:${k}" aria-pressed="${I.k==='fabric'&&I.v===k}"><i style="background:${esc(I.k==='fabric'?I.c:'#d8cbb6')}"></i>${l}</button>`).join('')}</div>${I.k==='fabric'?`<p class="klab">Fabric colour</p><div class="sw">${INFABC.map(c=>`<button data-rinfc="${c}" aria-pressed="${String(I.c).toLowerCase()===c}"><i style="background:${c}"></i></button>`).join('')}<label class="fcust"><input type="color" data-rinfcc value="${esc(I.c||'#d8cbb6')}"> Custom</label></div>`:'<p class="note" style="margin:6px 0 0">Pick a fabric to line the backs and shelves.</p>'}`;
+  return`<div class="seg" style="margin:0 0 10px">${[['wood','Timber'],['paint','Paint'],['fabric','Fabric']].map(([k,l])=>`<button data-intab="${k}" aria-pressed="${tabk===k}">${l}</button>`).join('')}</div>${body}
+  <div class="row" style="margin-top:10px"><button data-rin="none" ${I.k==='none'?'disabled':''}>Match the outside paint</button></div>
+  <p class="note" style="margin:8px 0 0">Lines the backs, shelves and drawer boxes of every piece in this room. Use Open doors to see inside.</p>`}
+function setRoomInterior(r,I){groupRooms(r).forEach(q=>{const dq=design(q);if(!I||I.k==='none')delete dq.interior;else dq.interior=I});save();buildDesign();renderDesign()}
 function setRoomCorn(r,fn){groupRooms(r).forEach(q=>{fn(q);if(q.confidence)q.confidence.coving='edited'});spec=norm(spec);save();build();syncJson();renderDesign()}
 function setRoomWalls(r,col,paper){groupRooms(r).forEach(q=>{if(col){q.walls.colour=col;if(q.confidence)q.confidence.walls='edited';if(paper===undefined)q.paper.kind='none'}if(paper!==undefined){q.paper.kind=paper;if(paper!=='none')SIDES.forEach(sd=>q.paper.walls[sd]=true)}});spec=norm(spec);save();build();syncJson();renderDesign()}
 $('#dpane').addEventListener('toggle',e=>{const t=e.target;if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc)},true);
@@ -3193,6 +3223,8 @@ $('#dpane').addEventListener('change',e=>{const t=e.target,r=room();if(!r)return
   if(t.dataset.wpaper!==undefined){setRoomWalls(r,null,t.value);return}
   if(t.dataset.wpslope!==undefined){groupRooms(r).forEach(q=>q.paper.slopes=t.checked);spec=norm(spec);save();build();syncJson();return}
   if(t.dataset.wcolor!==undefined){setRoomWalls(r,t.value);return}
+  if(t.dataset.rinc!==undefined){setRoomInterior(r,{k:'paint',v:t.value});return}
+  if(t.dataset.rinfcc!==undefined){const cur=d.interior||{};if(cur.k==='fabric')setRoomInterior(r,Object.assign({},cur,{c:t.value}));return}
   if(t.dataset.rccol!==undefined){setRoomCorn(r,q=>q.coving.colour=t.value);return}
   if(t.dataset.d==='project'){d.project=t.value;shareDesign(r);save();renderDesign()}
   if(t.dataset.floort!==undefined){setFloor(r,t.value,null)}
@@ -3203,6 +3235,9 @@ $('#dpane').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(b.dataset.rcorn){const k=b.dataset.rcorn;setRoomCorn(r,q=>{if(k==='none')q.coving.present=false;else{q.coving.present=true;q.coving.style=k;if(!(q.coving.size>=0.05))q.coving.size=0.1}});return}
   if(b.dataset.rcsize){setRoomCorn(r,q=>q.coving.size=+b.dataset.rcsize);return}
   if(b.dataset.rcceil){setRoomCorn(r,q=>q.coving.colour=q.ceiling.colour);return}
+  if(b.dataset.intab){INTAB=b.dataset.intab;renderDesign();return}
+  if(b.dataset.rin){const v=b.dataset.rin;if(v==='none'){INTAB=null;setRoomInterior(r,null);return}const[k,val]=v.split(':');const cur=d.interior||{};setRoomInterior(r,k==='fabric'?{k,v:val,c:cur.k==='fabric'?cur.c:'#d8cbb6'}:{k,v:val});return}
+  if(b.dataset.rinfc){const cur=d.interior||{};if(cur.k==='fabric')setRoomInterior(r,Object.assign({},cur,{c:b.dataset.rinfc}));return}
   if(b.dataset.rdoor){setRoomDoor(r,b.dataset.rdoor);return}
   if(b.dataset.rpan){setRoomPanels(r,b.dataset.rpan);return}
   if(b.dataset.rht){const[pp,vv]=b.dataset.rht.split(':');setRoomHandle(r,pp,vv);return}
