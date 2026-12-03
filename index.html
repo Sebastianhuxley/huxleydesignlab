@@ -1854,7 +1854,7 @@ function handle(g,x,y,z,S,M,vert){if(LASTF&&LASTF.g===g){g=LASTF.fg;if(!g.userDa
     const dk=mat(h.type==='rope'?'#b8995a':'#3a2a1a',{metalness:.6,roughness:.4});[-1,1].forEach(sd=>B(0.016,0.016,0.012,sd*rr,V?0:0.012,0.006,dk))}
   else if(h.type==='edge'){B(0.14*sc,0.02,0.03,0,0,0.015);B(0.14*sc,0.004,0.012,0,-0.012,0.028)}
   else if(h.type==='cutout'){B(0.12*sc,0.016,0.004,0,0,0.002,mat('#1b1a19',{roughness:.9}))}}
-const DOORF={shaker:0.075,slim:0.045,skinny:0.024},DOORS=['shaker','slim','skinny','slab','beadboard','arched','twopanel','louvre','cane','reeded'],DOORN={shaker:'Classic shaker',slim:'Slim shaker',skinny:'Skinny shaker',slab:'Slab (flat)',beadboard:'Tongue & groove',arched:'Arched shaker',twopanel:'Two-panel',louvre:'Louvred',cane:'Cane / rattan',reeded:'Reeded (fluted wood)'},DSPECIAL=['arched','twopanel','louvre','cane','reeded'];
+const DOORF={shaker:0.075,beaded:0.07,slim:0.045,skinny:0.024},DOORS=['shaker','beaded','slim','skinny','slab','beadboard','arched','twopanel','louvre','cane','reeded'],DOORN={shaker:'Classic shaker',beaded:'Beaded shaker',slim:'Slim shaker',skinny:'Skinny shaker',slab:'Slab (flat)',beadboard:'Tongue & groove',arched:'Arched shaker',twopanel:'Two-panel',louvre:'Louvred',cane:'Cane / rattan',reeded:'Reeded (fluted wood)'},DSPECIAL=['arched','twopanel','louvre','cane','reeded'];
 let SLOPECTX=null;const BANDH=0.108; // fronts stop this far below the slope so the sloping fascia band sits above them
 function slopeLim(g,x,z){if(!SLOPECTX)return Infinity;g.updateWorldMatrix(true,false);const v=new THREE.Vector3(x,0,z).applyMatrix4(g.matrixWorld);let m=Infinity;SLOPECTX.forEach(pl=>{const n=pl.normal,y=-(n.x*v.x+n.z*v.z+pl.constant)/n.y;if(y<m)m=y});return m-v.y}
 function slopeLines(g,x0,x1,z){if(!SLOPECTX)return[];g.updateWorldMatrix(true,false);const A=new THREE.Vector3(x0,0,z).applyMatrix4(g.matrixWorld),B=new THREE.Vector3(x1,0,z).applyMatrix4(g.matrixWorld);
@@ -1953,7 +1953,10 @@ function front0(g,x0,x1,y0,y1,z,S,M,glazed){
       else{const gl=new THREE.Mesh(new THREE.PlaneGeometry(pw,ph),S.glaze?glassMat(S.glassTint):M.glass);gl.position.set(cx,cy,z+0.0105);g.add(gl)}}
     else{box(g,pw+0.01,ph+0.01,0.008,cx,cy,z+0.008,M.paint);const e=0.007,sm=M.shade||M.groove;
       box(g,pw,e,0.002,cx,cy+ph/2-e/2,z+0.0125,sm,false);box(g,e,ph-e,0.002,cx-pw/2+e/2,cy-e/2,z+0.0125,sm,false);const so=softShade(M);box(g,pw-e,0.014,0.002,cx+e/2,cy+ph/2-e-0.007,z+0.0123,so,false);box(g,0.012,ph-e-0.014,0.002,cx-pw/2+e+0.006,cy-e/2-0.007,z+0.0123,so,false);const hl=M.hl||M.paint;box(g,pw-e,0.004,0.002,cx+e/2,cy-ph/2+0.002,z+0.0125,hl,false);box(g,0.004,ph-e,0.002,cx+pw/2-0.002,cy-e/2+0.0035,z+0.0125,hl,false);}
-    box(g,w,f,t,cx,y1-gp-f/2,z+t/2,M.paint);box(g,w,f,t,cx,y0+gp+f/2,z+t/2,M.paint);box(g,f,h-2*f,t,x0+gp+f/2,cy,z+t/2,M.paint);box(g,f,h-2*f,t,x1-gp-f/2,cy,z+t/2,M.paint)}
+    box(g,w,f,t,cx,y1-gp-f/2,z+t/2,M.paint);box(g,w,f,t,cx,y0+gp+f/2,z+t/2,M.paint);box(g,f,h-2*f,t,x0+gp+f/2,cy,z+t/2,M.paint);box(g,f,h-2*f,t,x1-gp-f/2,cy,z+t/2,M.paint);
+    if(S.door==='beaded'&&!glazed){const br=0.0045,bz=z+0.008+br*0.4,pw2=pw,ph2=ph,bm=eggshell(M.paint,1),rod=(len,x,y,rz)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(br,br,len,10,1),bm);m.rotation.z=rz;m.position.set(x,y,bz);m.castShadow=false;m.receiveShadow=true;g.add(m)};
+      rod(pw2,cx,cy+ph2/2-br,Math.PI/2);rod(pw2,cx,cy-ph2/2+br,Math.PI/2);rod(ph2-2*br,cx-pw2/2+br,cy,0);rod(ph2-2*br,cx+pw2/2-br,cy,0);
+      box(g,pw2+0.002,0.0015,0.001,cx,cy+ph2/2-2*br-0.0007,z+0.0125,M.gap||M.dark,false);box(g,0.0015,ph2-4*br,0.001,cx-pw2/2+2*br+0.0007,cy,z+0.0125,M.gap||M.dark,false)}}
   else{box(g,w,h,t,cx,cy,z+t/2,M.paint);if(S.door==='beadboard')for(let x=x0+0.075;x<x1-0.04;x+=0.075)box(g,0.005,h-0.02,0.002,x,cy,z+t+0.001,M.groove,false)}
   return z+t}
 /* ---------- Open mode: click doors to swing them open and drawers to slide out ---------- */
@@ -2690,7 +2693,7 @@ bpop.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!bse
 let bcT=null;bpop.addEventListener('input',e=>{if(e.target.dataset.bc==null||!bsel)return;const v=e.target.value,k=bsel.tier==='top'?'backTopCol':'backBotCol';clearTimeout(bcT);bcT=setTimeout(()=>setZoneOpt({[k]:v}),120)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!bpop.hidden)bpop.hidden=true});
 const xpop=document.createElement('div');xpop.id='xpop';xpop.hidden=true;xpop.setAttribute('role','dialog');xpop.setAttribute('aria-label','Door and drawer style');$('main').appendChild(xpop);let xsel=null;
-function doorIcon(k){const f={shaker:7,slim:4.5,skinny:2.4}[k];let inner='';
+function doorIcon(k){const f={shaker:7,beaded:6.5,slim:4.5,skinny:2.4}[k];let inner='';if(k==='beaded')inner='<rect x="9.6" y="8.6" width="12.8" height="24.8" fill="none" stroke="#f4f6f5" stroke-width="1.1"/>';
   if(k==='arched')inner='<path d="M10 33V16a6 6 0 0 1 12 0v17z" fill="#b9c7bf" stroke="#7f9188"/>';
   else if(k==='twopanel')inner='<rect x="10" y="9" width="12" height="9" fill="#b9c7bf" stroke="#7f9188"/><rect x="10" y="21" width="12" height="12" fill="#b9c7bf" stroke="#7f9188"/>';
   else if(k==='louvre'){for(let y=10;y<33;y+=3)inner+=`<line x1="10" y1="${y}" x2="22" y2="${y+1.5}" stroke="#7f9188" stroke-width="1.2"/>`}
