@@ -1983,6 +1983,7 @@ function openHit(e){if(!designGroup)return null;const b=cv.getBoundingClientRect
 function openTap(e){const pv=openHit(e);if(!pv)return;const u=pv.userData.openable;u.target=u.target?0:1;OPN.add(pv)}
 function openStep(dt){if(!OPN.size)return;const k=1-Math.exp(-dt*7);OPN.forEach(pv=>{const u=pv.userData.openable;u.t+=((u.target||0)-u.t)*k;if(Math.abs((u.target||0)-u.t)<0.002){u.t=u.target||0;OPN.delete(pv)}
   if(u.kind==='door')pv.rotation.y=u.dir*1.75*u.t;else pv.position.z=u.dz*u.t})}
+function openAllNow(v){if(!designGroup)return;designGroup.traverse(o=>{const u=o.userData&&o.userData.openable;if(!u)return;u.t=u.target=v;if(u.kind==='door')o.rotation.y=u.dir*1.75*v;else o.position.z=u.dz*v})}
 function openAll(v){if(!designGroup)return;designGroup.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=v;OPN.add(o)}})}
 function openSet(on){OPENM=on;$('#bOpen').setAttribute('aria-pressed',on);$('#openBar').hidden=!on;cv.style.cursor='';if(!on){openAll(0);if(openHelper){scene.remove(openHelper);openHelper=null}}else{sel=null;hsel=null;try{updateSel()}catch(e){}['#hpop','#fpop','#xpop','#gpop','#tpop','#rpop'].forEach(q=>{const el=$(q);if(el)el.hidden=true})}}
 function doorsRow(g,it,S,M,W,y0,y1,z,o){const n=Math.max(1,Math.round(W/0.5)),bw=W/n;
@@ -2903,7 +2904,7 @@ function buildDesign(){
       g.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.userData.item=i;n.userData.iroom=r.id}})})});
   spec.rooms.forEach(r=>{const d=spec.designs[r.id];if(d&&d.items&&d.items.length>1)pieceJoints(r,d)});
   try{dressRooms()}catch(e){console.warn('styling',e)}
-  designVis();updateSel();applyLight();aimKey();ghostApply();
+  designVis();updateSel();applyLight();aimKey();ghostApply();try{if(DACC.has('interior')&&tab==='design'&&!SURV)openAllNow(1)}catch(e){}
 }
 /* a hairline joint wherever two separate pieces butt up against each other on the same wall */
 /* a joiner's scribe/filler: when a tall piece stops just short of a wall corner, a door frame or another piece, close the gap with a painted filler */
@@ -3116,7 +3117,7 @@ cv.addEventListener('pointerup',e=>{if(zdrag){e.stopImmediatePropagation();const
 
 /* ---- tabs ---- */
 let tab='design';
-function showTab(t){tab=t;if(typeof survSet==='function')survSet(t==='survey');if(t==='survey'){const si=$('#survIn');if(si)si.open=!spec.rooms.length}document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
+function showTab(t){if(t!=='design'&&tab==='design'&&typeof DACC!=='undefined'&&DACC.has('interior')&&!OPENM)openAll(0);tab=t;if(typeof survSet==='function')survSet(t==='survey');if(t==='survey'){const si=$('#survIn');if(si)si.open=!spec.rooms.length}document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
   if(t==='design'&&view.mode==='house'){view.mode='orbit';applyView()}if(t==='quote')renderQuote();if(t==='client')renderClient();if(t==='library')renderLib()}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
 
@@ -3196,7 +3197,7 @@ function interiorBody(r,d){const I=d.interior||{k:'none'},tabk=INTAB||(I.k==='no
 function setRoomInterior(r,I){groupRooms(r).forEach(q=>{const dq=design(q);if(!I||I.k==='none')delete dq.interior;else dq.interior=I});save();buildDesign();renderDesign()}
 function setRoomCorn(r,fn){groupRooms(r).forEach(q=>{fn(q);if(q.confidence)q.confidence.coving='edited'});spec=norm(spec);save();build();syncJson();renderDesign()}
 function setRoomWalls(r,col,paper){groupRooms(r).forEach(q=>{if(col){q.walls.colour=col;if(q.confidence)q.confidence.walls='edited';if(paper===undefined)q.paper.kind='none'}if(paper!==undefined){q.paper.kind=paper;if(paper!=='none')SIDES.forEach(sd=>q.paper.walls[sd]=true)}});spec=norm(spec);save();build();syncJson();renderDesign()}
-$('#dpane').addEventListener('toggle',e=>{const t=e.target;if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc)},true);
+$('#dpane').addEventListener('toggle',e=>{const t=e.target;if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc);if(t.dataset.acc==='interior'&&!OPENM)openAll(t.open?1:0)},true);
 function renderDItems(){const el=$('#dItems'),r=room();if(!el||!r)return;const d=design(r),S=styleOf(d.style);
   const tot=d.items.reduce((a,it)=>a+priceOf(it,S),0);
   el.innerHTML=d.items.length?`<div class="items">${d.items.map((it,i)=>{const w=issues(r,d.items,i);return`<button class="ib" data-sel="${i}" aria-pressed="${!!sel&&sel.room===r.id&&sel.idx===i}"><span>${esc((cat().items[it.type]||{name:it.type}).name)}<small>${WALLN[it.wall]} wall · ${it.type==='joinery'?it.width.toFixed(2)+' m wide, '+it.height.toFixed(2)+' m high · '+it.zones.map(z=>zcat(z.t).name.toLowerCase()).join(' + '):it.width.toFixed(2)+' × '+it.depth.toFixed(2)+' × '+it.height.toFixed(2)+' m'+(retLen(it)?' · + '+retLen(it).toFixed(2)+' m round the corner':'')}</small>${w.map(x=>`<em>⚠ ${esc(x)}</em>`).join('')}</span><b>${money(priceOf(it,S))}</b></button>`}).join('')}</div><p class="tot"><span>${esc(S.name)} · before fitting and VAT</span><b>${money(tot)}</b></p>`
