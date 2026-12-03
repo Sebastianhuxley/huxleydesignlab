@@ -1125,7 +1125,7 @@ let last=performance.now();
 function loop(now){now=now||performance.now();const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(view.mode==='orbit'){const r=room();if(r){const d=Math.max(camera.position.distanceTo(controls.target),0.01),fl=(0.3-controls.target.y)/d;controls.maxPolarAngle=Math.min(Math.PI*0.5+0.35,Math.acos(clamp(fl,-1,1)));controls.minDistance=0.6}}
   if(view.mode==='walk')stepWalk(dt);else{camStep();controls.update();if(view.mode==='orbit')cutaway()}
-  roofVis();if(typeof SURV!=='undefined'&&SURV)survVis();openStep(dt);draw();requestAnimationFrame(loop)}
+  roofVis();if(typeof SURV!=='undefined'&&SURV)survVis();openStep(dt);try{occStep(now)}catch(e){}draw();requestAnimationFrame(loop)}
 /* pointer: look, click-to-walk, double-click to enter */
 const cv=renderer.domElement,ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let drag=null;
 function hitAt(e){const b=cv.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera);
@@ -3229,6 +3229,17 @@ function camFrame(c){const g=pieceGroupOf(c);if(!g)return;g.updateMatrixWorld(tr
 function camSync(){if(view.mode!=='orbit')return;const c=curItem(),want=!!(c&&PACC.size);
   if(want){const k=sel.room+':'+sel.idx;if(!CAMSAVE)CAMSAVE={p:(CAMF?CAMF.p1:camera.position).clone(),t:(CAMF?CAMF.t1:controls.target).clone()};if(k!==CAMKEY){CAMKEY=k;camFrame(c)}}
   else if(CAMSAVE){camAnim(CAMSAVE.p,CAMSAVE.t);CAMSAVE=null;CAMKEY=''}}
+/* pieces standing between the camera and what it looks at turn see-through */
+var OCC={groups:null,dg:null,faded:new Map(),t:0,mats:new Map()};
+function occMat(m){if(!m||m.transparent&&m.opacity<0.3)return m;let f=OCC.mats.get(m.uuid);if(!f){f=m.clone();f.transparent=true;f.opacity=0.14;f.depthWrite=false;OCC.mats.set(m.uuid,f)}return f}
+function occFade(g,on){if(on){if(OCC.faded.has(g))return;const sw=[];g.traverse(n=>{if(n.isMesh&&n.material&&!Array.isArray(n.material)){sw.push([n,n.material]);n.material=occMat(n.material);n.castShadow=false}});OCC.faded.set(g,sw)}
+  else{const sw=OCC.faded.get(g);if(!sw)return;sw.forEach(([n,m])=>{n.material=m;n.castShadow=true});OCC.faded.delete(g)}}
+function occStep(now){if(now-OCC.t<120)return;OCC.t=now;
+  if(!designGroup||view.mode!=='orbit'||SURV){OCC.faded.forEach((v,g)=>occFade(g,false));return}
+  if(OCC.dg!==designGroup){OCC.faded.clear();OCC.dg=designGroup;OCC.groups=[];designGroup.traverse(o=>{if(o.userData&&o.userData.item!=null&&!(o.parent&&o.parent.userData&&o.parent.userData.item!=null))OCC.groups.push(o)})}
+  const cp=camera.position,tg=controls.target,dist=cp.distanceTo(tg),ray=new THREE.Ray(cp.clone(),tg.clone().sub(cp).normalize()),hit=new THREE.Vector3(),c=curItem();let selG=null;if(c)try{selG=pieceGroupOf(c)}catch(e){}
+  OCC.groups.forEach(g=>{if(g===selG||!g.visible){occFade(g,false);return}if(!g.userData._bb||g.userData._bbv!==g.matrixWorld.elements[12]+g.matrixWorld.elements[14]){g.updateMatrixWorld(true);const was=OCC.faded.get(g);g.userData._bb=new THREE.Box3().setFromObject(g);g.userData._bbv=g.matrixWorld.elements[12]+g.matrixWorld.elements[14]}
+    const bb=g.userData._bb.clone().expandByScalar(0.03);let block=bb.containsPoint(cp);if(!block&&ray.intersectBox(bb,hit))block=cp.distanceTo(hit)<dist-0.25&&!bb.containsPoint(tg);occFade(g,block)})}
 function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=DOORS.includes(it.door)?it.door:roomDoor(r),hsR=roomHS(r),hs=Object.assign({},hsR,it.hs||{}),I=it.interior||d.interior,pm=plinthMode(r,d,it),wn=WALLN[it.wall]||'';
   let price='';try{price=money(priceOf(it,S))}catch(e){}
   const tall=['joinery','wardrobe','tall','shelving'].includes(it.type),hasFronts=it.type!=='panelling'&&it.type!=='shelving'||(it.opts&&it.opts.cupboards);
