@@ -504,7 +504,7 @@ function norm(s){
     const cv=r.coving||{};R.coving={present:!!r.coving&&cv.present!==false,size:num(cv.size,0.1,0.03,0.3),colour:hex(cv.colour,R.ceiling.colour)};
     const pr=r.pictureRail||{};R.pictureRail={present:!!pr.present,height:num(pr.height,R.h-0.45,1.2,R.h-0.15)};
     const sk=r.skirting||{};R.skirting={height:num(sk.height,0.12,0.04,0.35),colour:hex(sk.colour,'#f4f1ea')};
-    const pp=r.paper||{},pk=pp.kind||'none';R.paper={kind:['none','stripes','gingham','dots','stars','floral','clouds','scallops'].includes(pk)||isWPKey(pk)?pk:'none',col:hex(pp.col,''),part:['full','below','above'].includes(pp.part)?pp.part:'full',walls:{}};SIDES.forEach(sd=>{R.paper.walls[sd]=pp.walls?!!pp.walls[sd]:true});
+    const pp=r.paper||{},pk=pp.kind||'none';R.paper={kind:['none','stripes','gingham','dots','stars','floral','clouds','scallops'].includes(pk)||isWPKey(pk)?pk:'none',col:hex(pp.col,''),part:['full','below','above'].includes(pp.part)?pp.part:'full',slopes:pp.slopes!==false,walls:{}};SIDES.forEach(sd=>{R.paper.walls[sd]=pp.walls?!!pp.walls[sd]:true});
     const fl=r.floor||{};R.floor={type:FLOORT.includes(fl.type)?fl.type:'carpet',colour:hex(fl.colour,'#b8ab98')};
     R.openings=(Array.isArray(r.openings)?r.openings:[]).filter(o=>o&&SIDES.includes(o.wall)).map(o=>{
       const k=['window','door','opening'].includes(o.kind)?o.kind:'window',isW=k==='window';
@@ -870,7 +870,7 @@ function wallSide(g,r,s,M){
   os.forEach(o=>{if(o.joined)return;const n0=sg.children.length;o.kind==='window'?buildWindow(sg,o,r):buildDoor(sg,o,r);const i=o.mirrored?-1:r.openings.indexOf(o.src);if(i>=0)for(let ci=n0;ci<sg.children.length;ci++)sg.children[ci].userData.wop={room:r.id,i}});
   r.features.filter(f=>f.wall===s).forEach(f=>{const u=F.flip?L-f.offset:f.offset;
     if(f.kind==='radiator'){const w=f.width;box(sg,w,0.6,0.06,u,0.45,0.07,M.trim);for(let k=0.05;k<w-0.02;k+=0.05)box(sg,0.012,0.58,0.012,u-w/2+k,0.45,0.106,M.trim);return}
-    const bw=f.width,bd=f.depth;box(sg,bw,H,bd,u,H/2,bd/2,M.wall);
+    const bw=f.width,bd=f.depth;box(sg,bw,H,bd,u,H/2,bd/2,M.wall);featurePaper(sg,r,s,u,bw,bd);
     if(rail)box(sg,bw+0.02,0.035,0.022,u,rail,bd+0.011,M.trim);
     if(r.coving.present)cove(sg,u-bw/2,bw,H,r.coving.size,bd,M.cove);
     box(sg,bw,r.skirting.height,0.018,u,r.skirting.height/2,bd+0.009,M.trim);
@@ -914,6 +914,13 @@ function returnPatches(g,r,SG,cm){const out=[];SIDES.forEach(sd=>{if(!isReturnSi
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(tri.flat(),3));geo.computeVertexNormals();
       const m=new THREE.Mesh(geo,cm.side===THREE.DoubleSide?cm:(()=>{const c=cm.clone();c.side=THREE.DoubleSide;return c})());m.castShadow=m.receiveShadow=true;m.userData.retPatch=true;g.add(m);roofBits.push(Object.assign({o:m,room:r.id},sideRef(r,sd,(a+b)/2)))})});
   return out}
+/* wallpaper on a sloped ceiling (the underside of an eave), when that side's wall is papered */
+function slopePaper(G,r,s,a,b,t0,t1){const P=r.paper;if(!P||P.kind==='none'||P.slopes===false||!P.walls[s]||P.part==='below')return;const m=paperMat(P.kind,P.col,a,b,t0,t1);if(!m)return;const pl=new THREE.Mesh(new THREE.PlaneGeometry(b-a,t1-t0),m);pl.position.set((a+b)/2,(t0+t1)/2,0.002);pl.receiveShadow=true;G.add(pl)}
+/* wallpaper on a chimney breast or other box built out from a papered wall: its face and both sides */
+function featurePaper(sg,r,s,u,bw,bd){const P=r.paper;if(!P||P.kind==='none'||!P.walls[s])return;const sk=r.skirting.height,H=r.h,rail=r.pictureRail.present?r.pictureRail.height:null;
+  let y0=sk,y1=H-(r.coving.present?r.coving.size*0.6:0);if(rail&&P.part==='below')y1=rail;if(rail&&P.part==='above')y0=rail;if(y1-y0<0.02)return;
+  const add=(w,x,z,ry,u0)=>{const m=paperMat(P.kind,P.col,u0,u0+w,y0,y1);if(!m)return;const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,y1-y0),m);pl.position.set(x,(y0+y1)/2,z);pl.rotation.y=ry;pl.receiveShadow=true;sg.add(pl)};
+  add(bw,u,bd+0.0015,0,u-bw/2);add(bd,u-bw/2-0.0015,bd/2,-Math.PI/2,0);add(bd,u+bw/2+0.0015,bd/2,Math.PI/2,0)}
 function buildRoof(g,r,SG,cm,M){const RP=returnPatches(g,r,SG,cm);
   if(RP.length){g.updateWorldMatrix(true,true);RP.forEach(({sd,a,b})=>{const sg=SG[sd];if(!sg)return;const me=lineOf(r,sd),F=frame(r,sd),k=Math.min(r.slopes[sd].knee,r.h-0.1),cap=new THREE.Plane(new THREE.Vector3(0,-1,0),k+0.002),bb=new THREE.Box3(),cv=new THREE.Vector3();
     sg.traverse(o=>{if(!o.isMesh||o.userData.skip)return;bb.setFromObject(o).getCenter(cv);const u=sd==='N'||sd==='S'?cv.x:cv.z;if(u<a-0.01||u>b+0.01)return;const ms=o.material;if(!ms||Array.isArray(ms))return;const c=ms.clone();c.clippingPlanes=(ms.clippingPlanes||[]).concat([cap]);c.clipShadows=true;o.material=c;o.userData.retCap=cap})})}
@@ -940,7 +947,7 @@ function buildRoof(g,r,SG,cm,M){const RP=returnPatches(g,r,SG,cm);
     const lo0=ext&&I.F.flip?-ext:0,hi0=ext&&!I.F.flip?L+ext:L;
     const ub=[...new Set([lo0,hi0,...holes.flatMap(h=>[h[0],h[1]])])].sort((a,b)=>a-b);
     for(let i=0;i<ub.length-1;i++){const a=ub[i],b=ub[i+1];if(b-a<0.002)continue;const m=(a+b)/2;let iv=[[0,I.S]];holes.filter(h=>h[0]<m&&h[1]>m).forEach(h=>{iv=sub(iv,h[2],h[3])});
-      iv.forEach(([t0,t1])=>{if(t1-t0<0.002)return;const q=new THREE.Mesh(new THREE.PlaneGeometry(b-a,t1-t0),cm);q.position.set(m,(t0+t1)/2,0);q.castShadow=q.receiveShadow=true;G.add(q)})}
+      iv.forEach(([t0,t1])=>{if(t1-t0<0.002)return;const q=new THREE.Mesh(new THREE.PlaneGeometry(b-a,t1-t0),cm);q.position.set(m,(t0+t1)/2,0);q.castShadow=q.receiveShadow=true;G.add(q);slopePaper(G,r,I.s,a,b,t0,t1)})}
   });
   /* trim walls, ceiling and trims to the slopes */
   const cache=new Map(),clipMat=(m,ps,key)=>{if(!m||Array.isArray(m)||!ps.length)return m;const kk=m.uuid+'|'+key;if(!cache.has(kk)){const c=m.clone();c.clippingPlanes=ps;c.clipShadows=true;cache.set(kk,c)}return cache.get(kk)};
@@ -3024,8 +3031,8 @@ function renderDesign(){const el=$('#dpane'),r=room();
   ${dAcc('scheme','Colour scheme',S.name,`<div class="sw">${C.styles.map(s=>`<button data-style="${esc(s.id)}" aria-pressed="${s.id===S.id}"><i style="background:${esc(s.paint)}"></i>${esc(s.name)}</button>`).join('')}</div>`)}
   ${dAcc('doors','Doors & drawer fronts',DOORN[door]||door,`<div class="tgrid">${DOORS.map(k=>`<button data-rdoor="${k}" aria-pressed="${door===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(k)}</i>${DOORN[k]}</button>`).join('')}</div>`)}
   ${dAcc('panels','Wall panelling',pans.length?(PANK.find(x=>x[0]===pk)||[0,''])[1]:'None yet',`${pans.length?'':'<p class="note" style="margin:0 0 8px">No panelling in this room yet. Pick a style to panel every wall.</p>'}<div class="tgrid">${PANK.map(([k,l,ic])=>`<button data-rpan="${k}" aria-pressed="${pk===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(ic)}</i>${l}</button>`).join('')}</div>${pans.length?`<div class="row" style="margin-top:8px"><button data-act="rpanh" data-h="dado">Dado height</button><button data-act="rpanh" data-h="full">Full height</button><button data-act="rpanoff">Remove panelling</button></div>`:''}`)}
-  ${dAcc('walls','Walls',wpName?wpName+' wallpaper':wcName,`<p class="klab">Paint</p><div class="sw">${WALLPAL.map(([n,c])=>`<button data-wcol="${c}" aria-pressed="${!wpName&&c.toLowerCase()===String(wc).toLowerCase()}"><i style="background:${c}"></i>${n}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-wcolor value="${esc(wc)}"> Custom</label></div>
-    <p class="klab">Wallpaper</p><div class="row"><select data-wpaper style="flex:1">${['none','stripes','gingham','dots','stars','floral','clouds','scallops'].map(k=>`<option value="${k}" ${wp===k?'selected':''}>${k==='none'?'No wallpaper':BACKN[k]}</option>`).join('')}${WPLIB.map(w=>`<option value="u:${w.id}" ${wp==='u:'+w.id?'selected':''}>${esc(w.name)}${w.supplier?' · '+esc(w.supplier):''}</option>`).join('')}</select><button data-act="rwpup">Upload…</button></div>`)}
+  ${dAcc('walls','Walls',wpName?(/wallpaper/i.test(wpName)?wpName:wpName+' wallpaper'):wcName,`<p class="klab">Paint</p><div class="sw">${WALLPAL.map(([n,c])=>`<button data-wcol="${c}" aria-pressed="${!wpName&&c.toLowerCase()===String(wc).toLowerCase()}"><i style="background:${c}"></i>${n}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-wcolor value="${esc(wc)}"> Custom</label></div>
+    <p class="klab">Wallpaper</p><div class="row"><select data-wpaper style="flex:1">${['none','stripes','gingham','dots','stars','floral','clouds','scallops'].map(k=>`<option value="${k}" ${wp===k?'selected':''}>${k==='none'?'No wallpaper':BACKN[k]}</option>`).join('')}${WPLIB.map(w=>`<option value="u:${w.id}" ${wp==='u:'+w.id?'selected':''}>${esc(w.name)}${w.supplier?' · '+esc(w.supplier):''}</option>`).join('')}</select><button data-act="rwpup">Upload…</button></div>${wpName&&groupRooms(r).some(q=>SIDES.some(sd=>q.slopes&&q.slopes[sd]&&q.slopes[sd].on))?`<label class="opt" style="margin-top:8px"><input type="checkbox" data-wpslope ${r.paper.slopes!==false?'checked':''}> Paper the sloped ceilings too</label>`:''}`)}
   ${dAcc('floor','Floor',(FLOORN[r.floor.type]||'')+(fName?' · '+fName:''),`<select data-floort style="width:100%">${FLOORT.map(t=>`<option value="${t}" ${t===r.floor.type?'selected':''}>${FLOORN[t]}</option>`).join('')}</select>
     <div class="sw fsw" style="margin-top:8px">${floorPal(r.floor.type).map(([n,c])=>`<button data-fcol="${c}" aria-pressed="${c.toLowerCase()===String(r.floor.colour).toLowerCase()}" title="${esc(n)}"><i style="background:${c}"></i>${esc(n)}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-fcolor value="${esc(r.floor.colour)}"> Custom</label></div>`)}
   ${dAcc('handles','Handles',(HLBL[hs.type]||hs.type)+(hs.finish!=='auto'?' · '+FLBL[hs.finish]:''),`<div class="hgrid">${HTYPES.map(t=>`<button data-rht="type:${t}" aria-pressed="${hs.type===t}"><svg viewBox="0 0 28 28" width="28" height="28" fill="currentColor" aria-hidden="true">${HICON[t]}</svg>${HLBL[t]}</button>`).join('')}</div>
@@ -3045,7 +3052,7 @@ function setRoomPanels(r,k){let P=roomPanels(r);const D=(PANK.find(x=>x[0]===k)|
   P.forEach(([q,it])=>{it.opts=Object.assign({},it.opts,{tg:false,slats:k==='slats'});if(k!=='slats')it.door=k==='tg'?'beadboard':k});
   groupRooms(r).forEach(q=>{const dq=design(q);dq.items=dq.items.map(x=>x.type==='panelling'?(fixItem(x,q)||x):x)});save();buildDesign();renderDesign();renderQuote()}
 function setRoomHandle(r,prop,val){const strip=o=>{if(o&&o[prop]!==undefined)delete o[prop]};groupRooms(r).forEach(q=>{const d=design(q);d.items.forEach(x=>{if(prop==='type'&&x.handle)x.handle='style';strip(x.hs);for(const k in x.hov||{})strip(x.hov[k]);if(x.zones)x.zones.forEach(z=>strip(z.hs))});d.hs=Object.assign({},d.hs,{[prop]:val});d.items=d.items.map(x=>fixItem(x,q)||x)});save();buildDesign();renderDesign()}
-function setRoomWalls(r,col,paper){groupRooms(r).forEach(q=>{if(col){q.walls.colour=col;if(q.confidence)q.confidence.walls='edited';if(paper===undefined)q.paper.kind='none'}if(paper!==undefined)q.paper.kind=paper});spec=norm(spec);save();build();syncJson();renderDesign()}
+function setRoomWalls(r,col,paper){groupRooms(r).forEach(q=>{if(col){q.walls.colour=col;if(q.confidence)q.confidence.walls='edited';if(paper===undefined)q.paper.kind='none'}if(paper!==undefined){q.paper.kind=paper;if(paper!=='none')SIDES.forEach(sd=>q.paper.walls[sd]=true)}});spec=norm(spec);save();build();syncJson();renderDesign()}
 $('#dpane').addEventListener('toggle',e=>{const t=e.target;if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc)},true);
 function renderDItems(){const el=$('#dItems'),r=room();if(!el||!r)return;const d=design(r),S=styleOf(d.style);
   const tot=d.items.reduce((a,it)=>a+priceOf(it,S),0);
@@ -3071,6 +3078,7 @@ $('#dpane').addEventListener('input',e=>{const t=e.target,r=room();if(!r)return;
   if(t.dataset.i){if(t.type==='number')return;const k=t.dataset.i,v=t.type==='color'?t.value:+t.value;if(t.type!=='color'&&!Number.isFinite(v))return;setItem({[k]:v},k==='width')}});
 $('#dpane').addEventListener('change',e=>{const t=e.target,r=room();if(!r)return;const d=design(r);
   if(t.dataset.wpaper!==undefined){setRoomWalls(r,null,t.value);return}
+  if(t.dataset.wpslope!==undefined){groupRooms(r).forEach(q=>q.paper.slopes=t.checked);spec=norm(spec);save();build();syncJson();return}
   if(t.dataset.wcolor!==undefined){setRoomWalls(r,t.value);return}
   if(t.dataset.d==='project'){d.project=t.value;shareDesign(r);save();renderDesign()}
   if(t.dataset.floort!==undefined){setFloor(r,t.value,null)}
