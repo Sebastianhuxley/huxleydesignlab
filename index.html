@@ -1124,7 +1124,7 @@ const ro=new ResizeObserver(resize);ro.observe(stage);
 let last=performance.now();
 function loop(now){now=now||performance.now();const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(view.mode==='orbit'){const r=room();if(r){const d=Math.max(camera.position.distanceTo(controls.target),0.01),fl=(0.3-controls.target.y)/d;controls.maxPolarAngle=Math.min(Math.PI*0.5+0.35,Math.acos(clamp(fl,-1,1)));controls.minDistance=0.6}}
-  if(view.mode==='walk')stepWalk(dt);else{controls.update();if(view.mode==='orbit')cutaway()}
+  if(view.mode==='walk')stepWalk(dt);else{camStep();controls.update();if(view.mode==='orbit')cutaway()}
   roofVis();if(typeof SURV!=='undefined'&&SURV)survVis();openStep(dt);draw();requestAnimationFrame(loop)}
 /* pointer: look, click-to-walk, double-click to enter */
 const cv=renderer.domElement,ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let drag=null;
@@ -3219,6 +3219,16 @@ function layBody(c){const G=layGet(c);if(!G)return'';const{T,L}=G,b=L.bays[clamp
 function layCommit(L){const c=curItem();if(!c)return;const T=layTarget(c);if(!T)return;pieceMut(it=>T.set(L,it))}
 function layEdit(fn){const c=curItem();if(!c)return;const G=layGet(c);if(!G)return;fn(G.L,G.T);layCommit(G.L)}
 function layOpenNow(){const c=curItem(),g=c&&pieceGroupOf(c);if(!g)return;g.traverse(o=>{const u=o.userData&&o.userData.openable;if(!u)return;const v=LAY.view==='inside'?1:0;u.t=u.target=v;if(u.kind==='door')o.rotation.y=u.dir*(u.max||1.5)*v;else o.position.z=u.dz*v})}
+/* camera: frame the selected piece while one of its sections is open, then glide back */
+var CAMSAVE=null,CAMKEY='',CAMF=null;
+function camAnim(pos,tgt,dur){CAMF={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos.clone(),t1:tgt.clone(),s:performance.now(),d:dur||650}}
+function camStep(){if(!CAMF)return;const k=Math.min(1,(performance.now()-CAMF.s)/CAMF.d),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;camera.position.lerpVectors(CAMF.p0,CAMF.p1,e);controls.target.lerpVectors(CAMF.t0,CAMF.t1,e);if(k>=1)CAMF=null}
+function camFrame(c){const g=pieceGroupOf(c);if(!g)return;g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g),ctr=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
+  const n=new THREE.Vector3(0,0,1).transformDirection(g.matrixWorld);n.y=0;n.normalize();const W=Math.max(sz.x,sz.z),H=sz.y,f=Math.tan(camera.fov*Math.PI/360);
+  const d=Math.max(H/2/f,W/2/(f*camera.aspect))*1.3+0.25;const tgt=ctr.clone();tgt.y=Math.min(ctr.y,H*0.55);const pos=tgt.clone().addScaledVector(n,d);pos.y+=0.12;camAnim(pos,tgt)}
+function camSync(){if(view.mode!=='orbit')return;const c=curItem(),want=!!(c&&PACC.size);
+  if(want){const k=sel.room+':'+sel.idx;if(!CAMSAVE)CAMSAVE={p:(CAMF?CAMF.p1:camera.position).clone(),t:(CAMF?CAMF.t1:controls.target).clone()};if(k!==CAMKEY){CAMKEY=k;camFrame(c)}}
+  else if(CAMSAVE){camAnim(CAMSAVE.p,CAMSAVE.t);CAMSAVE=null;CAMKEY=''}}
 function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=DOORS.includes(it.door)?it.door:roomDoor(r),hsR=roomHS(r),hs=Object.assign({},hsR,it.hs||{}),I=it.interior||d.interior,pm=plinthMode(r,d,it),wn=WALLN[it.wall]||'';
   let price='';try{price=money(priceOf(it,S))}catch(e){}
   const tall=['joinery','wardrobe','tall','shelving'].includes(it.type),hasFronts=it.type!=='panelling'&&it.type!=='shelving'||(it.opts&&it.opts.cupboards);
@@ -3243,7 +3253,7 @@ function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=
 function pieceGroupOf(c){let g=null;if(!designGroup)return null;designGroup.traverse(o=>{if(!g&&o.userData&&o.userData.item===sel.idx&&o.userData.iroom===c.r.id&&o.userData.leg==null)g=o});return g}
 function pieceOpen(){const c=curItem();if(!c)return false;const g=pieceGroupOf(c);let open=false;if(g)g.traverse(o=>{if(o.userData&&o.userData.openable&&o.userData.openable.target)open=true});return open}
 function pieceMut(fn){const c=curItem();if(!c)return;fn(c.it,c);save();buildDesign();renderDesign();renderQuote()}
-function renderDesign(){const el=$('#dpane'),r=room();{const cP=view.mode!=='house'&&!OPENM&&curItem();LASTSELK=cP?sel.room+':'+sel.idx:'';if(cP){renderPiece(cP);return}}
+function renderDesign(){const el=$('#dpane'),r=room();{const cP=view.mode!=='house'&&!OPENM&&curItem(),nk=cP?sel.room+':'+sel.idx:'';if(nk!==LASTSELK){PACC.clear();CAMKEY=''}LASTSELK=nk;camSync();if(cP){renderPiece(cP);return}}
   if(view.mode==='house'||!r){el.innerHTML='<p class="note">Pick a room above to style it.</p>';return}
   const d=design(r),C=cat(),P=projOf(d.project),S=styleOf(d.style),door=roomDoor(r),pans=roomPanels(r),pk=pans.length?panKind(pans[0][1],door):null,hs=roomHS(r);
   const wc=r.walls.colour,wp=r.paper.kind,wpName=wp==='none'?'':(wp.startsWith('u:')?((WPLIB.find(w=>'u:'+w.id===wp)||{}).name||'Wallpaper'):BACKN[wp]),wcName=(WALLPAL.find(([n,c])=>c.toLowerCase()===String(wc).toLowerCase())||['Custom'])[0];
@@ -3309,7 +3319,7 @@ function interiorBody(r,d){const I=d.interior||{k:'none'},tabk=INTAB||(I.k==='no
 function setRoomInterior(r,I){groupRooms(r).forEach(q=>{const dq=design(q);if(!I||I.k==='none')delete dq.interior;else dq.interior=I});save();buildDesign();renderDesign()}
 function setRoomCorn(r,fn){groupRooms(r).forEach(q=>{fn(q);if(q.confidence)q.confidence.coving='edited'});spec=norm(spec);save();build();syncJson();renderDesign()}
 function setRoomWalls(r,col,paper){groupRooms(r).forEach(q=>{if(col){q.walls.colour=col;if(q.confidence)q.confidence.walls='edited';if(paper===undefined)q.paper.kind='none'}if(paper!==undefined){q.paper.kind=paper;if(paper!=='none')SIDES.forEach(sd=>q.paper.walls[sd]=true)}});spec=norm(spec);save();build();syncJson();renderDesign()}
-$('#dpane').addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.pacc){t.open?PACC.add(t.dataset.pacc):PACC.delete(t.dataset.pacc);if(t.dataset.pacc==='layout'&&!OPENM){if(t.open){const c=curItem(),T=c&&layTarget(c);if(T&&!T.get()){const G=layGet(c);layCommit(G.L);return}layOpenNow()}else{const c=curItem(),g=c&&pieceGroupOf(c);if(g)g.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=0;OPN.add(o)}})}}if(t.dataset.pacc==='interior'&&!OPENM&&t.open){const c=curItem(),g=c&&pieceGroupOf(c);if(g)g.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=1;OPN.add(o)}})}return}if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc);if(t.dataset.acc==='interior'&&!OPENM)openAll(t.open?1:0)},true);
+$('#dpane').addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.pacc){t.open?PACC.add(t.dataset.pacc):PACC.delete(t.dataset.pacc);camSync();if(t.dataset.pacc==='layout'&&!OPENM){if(t.open){const c=curItem(),T=c&&layTarget(c);if(T&&!T.get()){const G=layGet(c);layCommit(G.L);return}layOpenNow()}else{const c=curItem(),g=c&&pieceGroupOf(c);if(g)g.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=0;OPN.add(o)}})}}if(t.dataset.pacc==='interior'&&!OPENM&&t.open){const c=curItem(),g=c&&pieceGroupOf(c);if(g)g.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=1;OPN.add(o)}})}return}if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc);if(t.dataset.acc==='interior'&&!OPENM)openAll(t.open?1:0)},true);
 function renderDItems(){const el=$('#dItems'),r=room();if(!el||!r)return;const d=design(r),S=styleOf(d.style);
   const tot=d.items.reduce((a,it)=>a+priceOf(it,S),0);
   el.innerHTML=d.items.length?`<div class="items">${d.items.map((it,i)=>{const w=issues(r,d.items,i);return`<button class="ib" data-sel="${i}" aria-pressed="${!!sel&&sel.room===r.id&&sel.idx===i}"><span>${esc((cat().items[it.type]||{name:it.type}).name)}<small>${WALLN[it.wall]} wall · ${it.type==='joinery'?it.width.toFixed(2)+' m wide, '+it.height.toFixed(2)+' m high · '+it.zones.map(z=>zcat(z.t).name.toLowerCase()).join(' + '):it.width.toFixed(2)+' × '+it.depth.toFixed(2)+' × '+it.height.toFixed(2)+' m'+(retLen(it)?' · + '+retLen(it).toFixed(2)+' m round the corner':'')}</small>${w.map(x=>`<em>⚠ ${esc(x)}</em>`).join('')}</span><b>${money(priceOf(it,S))}</b></button>`}).join('')}</div><p class="tot"><span>${esc(S.name)} · before fitting and VAT</span><b>${money(tot)}</b></p>`
