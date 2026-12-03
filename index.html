@@ -3121,11 +3121,23 @@ function libUse(row){const r=room();if(!r){libMsg('Pick a room first.',1);return
   save();buildDesign();renderDesign();renderQuote();if(view.mode==='house')view.mode='orbit';applyView()}
 async function libDelete(row){if(!row||!row.id)return;if(libMode==='hq'){try{await hqFetch('DELETE','org_id='+encodeURIComponent(HQ.org)+'&room_id='+encodeURIComponent(row.id));libRows=libRows.filter(x=>x.id!==row.id);renderLib();libMsg('Deleted.')}catch(e){libMsg('Could not delete that design.',1)}return}if(libMode==='shared'){try{await libCol.doc(row.id).delete();libMsg('Deleted.')}catch(e){libMsg('Could not delete that design.',1)}}
   else{libRows=loadLocalLib().filter(x=>x.id!==row.id);saveLocalLib(libRows);renderLib();libMsg('Deleted.')}}
+/* moving designs between libraries: export every design here as one file, import that file into another library (e.g. a business in Huxley HQ) */
+async function libExport(){const rows=libRows.filter(x=>x&&x.kind);if(!rows.length){libMsg('Nothing to export yet.',1);return}const data=JSON.stringify({format:'room-twin-library',version:1,exportedAt:new Date().toISOString(),designs:rows});
+  const name='room-designs-'+new Date().toISOString().slice(0,10)+'.json';let dl=null;try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){}
+  try{if(dl)await dl.save({filename:name,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}libMsg(`Exported ${rows.length} design${rows.length>1?'s':''}.`)}catch(e){libMsg('The download was cancelled.',1)}}
+async function libImport(file){let j;try{j=JSON.parse(await file.text())}catch(e){libMsg('That file isn’t a design export.',1);return}const list=(Array.isArray(j)?j:j&&j.designs)||[];if(!list.length){libMsg('No designs found in that file.',1);return}
+  const have=new Set(libRows.map(x=>(x.name||'')+'|'+(x.createdAt||'')));let n=0,skip=0,bad=0;
+  for(const d0 of list){if(!d0||!d0.kind){bad++;continue}if(have.has((d0.name||'')+'|'+(d0.createdAt||''))){skip++;continue}const doc=Object.assign({},d0);delete doc.id;libMsg(`Importing ${n+skip+bad+1} of ${list.length}…`);
+    try{if(libMode==='hq'){const r=await hqFetch('POST','',{org_id:HQ.org,name:String(doc.name||'Design').slice(0,120),room_data:doc});libRows.push(Object.assign({},doc,{id:r.id}))}
+      else if(libMode==='shared'){const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await libCol.doc(id).set(doc)}
+      else{const a=loadLocalLib();doc.id='l'+Date.now()+n;a.unshift(doc);if(!saveLocalLib(a))throw new Error('space');libRows=a}n++}catch(e){bad++}}
+  renderLib();libMsg(`Imported ${n} design${n===1?'':'s'}${skip?`, skipped ${skip} already here`:''}${bad?`, ${bad} couldn’t be imported`:''}.`,bad>0)}
+$('#lpane').addEventListener('change',e=>{if(e.target.id==='libImp'&&e.target.files[0]){libImport(e.target.files[0]);e.target.value=''}});
 let libMsgT='',libErr=false;function libMsg(t,err){libMsgT=t;libErr=!!err;const el=$('#libSt');if(el){el.textContent=t;el.classList.toggle('err',libErr)}}
 let libConfirm=null;
 function renderLib(){const el=$('#lpane');if(!el)return;const C=cat(),c=selItem(),r=room();
   const rows=libRows.filter(x=>x&&typeof x==='object').filter(x=>!libMine||x.clientId===C.id).filter(x=>{if(!libQ)return true;const q=libQ.toLowerCase();return[x.name,x.desc,x.styleName,x.projectName,...(Array.isArray(x.tags)?x.tags:[])].some(v=>String(v||'').toLowerCase().includes(q))});
-  el.innerHTML=`<h2>Design library</h2><p class="note" style="margin:0 0 10px">${libMode==='hq'?'Saved to your business’s private workspace in Huxley HQ.':libMode==='shared'?'Shared with everyone who can open this studio; people with edit access can add designs.':libMode==='local'?'Saved in this browser only. Open the studio in Claude to share the library with your team.':'Connecting to the library…'}</p>
+  el.innerHTML=`<h2>Design library</h2><div class="libio" style="display:flex;gap:6px;margin:0 0 8px">${libRows.length&&libMode!=='hq'?'<button data-lib="export">Export all designs</button>':''}${canWrite?'<button data-lib="import">Import designs…</button>':''}<input type="file" id="libImp" accept=".json,application/json" hidden></div><p class="note" style="margin:0 0 10px">${libMode==='hq'?'Saved to your business’s private workspace in Huxley HQ.':libMode==='shared'?'Shared with everyone who can open this studio; people with edit access can add designs.':libMode==='local'?'Saved in this browser only. Open the studio in Claude to share the library with your team.':'Connecting to the library…'}</p>
   ${canWrite?`<div class="libsave"><input id="libName" placeholder="Name, e.g. Coastal sibling bunks" maxlength="80"><input id="libTags" placeholder="Tags, comma separated (bunks, coastal, 4 m)">
   <div class="row"><button class="pri" data-lib="piece" ${c&&r&&c.r.id===r.id?'':'disabled title="Select a piece first"'}>Save selected piece</button><button data-lib="room" ${r?'':'disabled'}>Save this room + design</button></div><div class="row" style="margin-top:6px"><button data-lib="close" ${r&&spec.rooms.length>1?'':'disabled'}>${libCloseAsk&&r&&libCloseAsk===r.id?'Close without saving?':'Close this room'}</button><button data-lib="saveclose" ${r&&spec.rooms.length>1?'':'disabled'}>Save &amp; close</button></div></div>`:'<p class="note">You can browse and use designs, but saving needs edit access.</p>'}
   <div class="status" id="libSt"></div>
@@ -3145,6 +3157,7 @@ function renderLib(){const el=$('#lpane');if(!el)return;const C=cat(),c=selItem(
     b.appendChild(row);card.appendChild(b);grid.appendChild(card)});
   if(userCap){const ids=[...new Set(rows.map(x=>x.by).filter(v=>v&&v!==myId))];if(ids.length)userCap.profiles(ids).then(ps=>{document.querySelectorAll('.lcard .by').forEach(s=>{const p=ps&&ps[s.dataset.uid];if(s.dataset.uid!==myId)s.textContent='Saved by '+((p&&p.name)||'a teammate')})}).catch(()=>{})}}
 $('#lpane').addEventListener('click',async e=>{const b=e.target.closest('[data-lib]');if(!b)return;const k=b.dataset.lib,r=room();
+  if(k==='export'){libExport();return}if(k==='import'){$('#libImp').click();return}
   if(k==='close'){if(!r)return;if(libCloseAsk===r.id){libCloseAsk=null;closeRoom(r.id)}else{libCloseAsk=r.id;renderLib()}return}
   if(k==='saveclose'){if(!r)return;const ok=await libSave('room',{allowEmpty:true});if(ok)closeRoom(r.id,true);return}
   libCloseAsk=null;libSave(k,{allowEmpty:k==='room'})});
