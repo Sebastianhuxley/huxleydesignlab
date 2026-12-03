@@ -613,7 +613,10 @@ function ghostOn(){if(view.mode!=='orbit')return;if(FX.ao&&!FX.ao.__gw){const ro
   wallGroups.forEach(w=>add(w.g,w.room));(typeof panelBits!=='undefined'?panelBits:[]).forEach(w=>add(w.g,w.room));roofBits.forEach(b=>add(b.o,b.room));ceilings.forEach(c=>add(c,c.parent&&c.parent.userData.room))}
 function ghostOff(){for(let i=GHOST.length-1;i>=0;i--){const[m,mt,v]=GHOST[i];m.material=mt;if(v!==undefined)m.visible=v}for(let i=GTOP.length-1;i>=0;i--)GTOP[i].visible=false;GHOST.length=GTOP.length=0}
 function draw(){ghostOn();try{draw0()}finally{ghostOff()}}
-function draw0(){if(FX.on){setupFX();if(FX.comp){const u=FX.ao.ssaoMaterial.uniforms;u.cameraNear.value=camera.near;u.cameraFar.value=camera.far;u.cameraProjectionMatrix.value.copy(camera.projectionMatrix);u.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);
+const BGD=new THREE.Color();const enc=v=>v<=0.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-0.055;
+// the background is shown as-is without effects, but the effects chain darkens it once more: pre-brighten so it lands on the intended colour either way
+function bgSync(){if(!scene.background||!scene.background.isColor)return;BGD.set(bgCol());if(FX.on)BGD.setRGB(enc(BGD.r),enc(BGD.g),enc(BGD.b));scene.background.copy(BGD)}
+function draw0(){bgSync();if(FX.on){setupFX();if(FX.comp){const u=FX.ao.ssaoMaterial.uniforms;u.cameraNear.value=camera.near;u.cameraFar.value=camera.far;u.cameraProjectionMatrix.value.copy(camera.projectionMatrix);u.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);
   const k=view.mode==='house'?FX.house:FX.room;FX.ao.kernelRadius=k[0];FX.ao.minDistance=k[1];FX.ao.maxDistance=k[2];const rp=view.mode!=='house'&&roofPlanes[view.room];FX.ao.normalMaterial.clippingPlanes=rp||null;FX.comp.render();return}}renderer.render(scene,camera)}
 function mat(h,o={}){const k=h+JSON.stringify(o);if(!mcache.has(k)){const m=new THREE.MeshStandardMaterial(Object.assign({color:lin(h),roughness:0.9,metalness:0},o));if(envTex&&!o.emissive){m.envMap=envTex;m.envMapIntensity=(o.metalness||0)>=0.5?1.1:0.08}mcache.set(k,m)}return mcache.get(k)}
 function box(g,w,h,d,x,y,z,m,cast=true){const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(w,0.001),Math.max(h,0.001),Math.max(d,0.001)),m);me.position.set(x,y,z);me.castShadow=cast;me.receiveShadow=true;g.add(me);return me}
@@ -972,12 +975,12 @@ function build(){try{unifyGroups();panelMigrate()}catch(e){console.warn(e)}
   if(house){scene.remove(house);disposeAll(house)}mcache.forEach(m=>m.dispose());mcache=new Map();
   roofBits=[];pendBits=[];roofPlanes={};wins=[];skyLights=[];ceilings=[];skies=[];pendantLights=[];shadeMats=[];fills=[];wallGroups=[];roomGroups=[];floors=[];doorZones=[];
   house=new THREE.Group();scene.add(house);spec.rooms.forEach(r=>buildRoom(r,house));
-  const b=bounds();ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:lin(bgCol()),roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.set(b.cx,-0.02,b.cz);ground.receiveShadow=true;house.add(ground);
+  const b=bounds();ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.ShadowMaterial({opacity:0.32,transparent:true,depthWrite:false}));ground.rotation.x=-Math.PI/2;ground.position.set(b.cx,-0.02,b.cz);ground.receiveShadow=true;house.add(ground);
   
   building=true;buildDesign();building=false;applyLight();applyView(true);
 }
 function bounds(){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;spec.rooms.forEach(r=>{x0=Math.min(x0,r.x);z0=Math.min(z0,r.z);x1=Math.max(x1,r.x+r.w);z1=Math.max(z1,r.z+r.d)});if(!spec.rooms.length){x0=z0=0;x1=z1=4}return{x0,z0,x1,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,size:Math.max(x1-x0,z1-z0)}}
-function bgCol(){const t=document.documentElement.dataset.theme,dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);return dark?'#262420':'#ddd8cf'}
+function bgCol(){if(document.documentElement.classList.contains('hx'))return '#1f302d';const t=document.documentElement.dataset.theme,dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);return dark?'#262420':'#ddd8cf'}
 /* the mood of the light: daylight, golden hour, dusk (lamps on, blue outside) and night */
 const MOODS=['day','golden','dusk','night'],MOODN={day:'Daylight',golden:'Golden hour',dusk:'Dusk',night:'Night'};
 const MOODV={day:{sun:1.9,sc:0xfff0d8,hemi:0.27,hs:0xfffaf0,hg:0x8c8070,lamp:0,glow:0,sky:0xffffff,exp:1.18,bloom:0.07,warm:[1.012,1.0,0.985],vig:0.16,sl:1},
