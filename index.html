@@ -974,7 +974,7 @@ function buildRoom(r,root){
     const f=new THREE.Mesh(floorGeo(r,pw,pd,cxs,czs),floorMat(r));f.rotation.x=-Math.PI/2;f.position.set(cxs,0.001,czs);f.receiveShadow=true;g.add(f);
     const cs=new THREE.Mesh(new THREE.PlaneGeometry(pw,pd),cm);cs.rotation.x=Math.PI/2;cs.position.set(cxs,Math.min(r.h,j.b.h),czs);g.add(cs);ceilings.push(cs);
     const Hh=Math.min(r.h,j.b.h),b=j.b,ends=ns?[[j.a0,r.x,b.x,-1],[j.a1,r.x+r.w,b.x+b.w,1]]:[[j.a0,r.z,b.z,-1],[j.a1,r.z+r.d,b.z+b.d,1]];
-    ends.forEach(([a,e1,e2,sg])=>{if(Math.abs(e1-a)>0.01||Math.abs(e2-a)>0.01)return;const side=ns?(sg<0?'W':'E'):(sg<0?'N':'S'),G=SG[side];G.updateWorldMatrix(true,false);const wp=ns?new THREE.Vector3(a,0,czs):new THREE.Vector3(cxs,0,a),lp=G.worldToLocal(wp.clone());box(G,j.gap+0.004,Hh,T,lp.x,Hh/2,-T/2,M.wall)})}));
+    ends.forEach(([a,e1,e2,sg])=>{if(Math.abs(e1-a)>0.01||Math.abs(e2-a)>0.01)return;const side=ns?(sg<0?'W':'E'):(sg<0?'N':'S'),G=SG[side];G.updateWorldMatrix(true,false);const wp=ns?new THREE.Vector3(a,0,czs):new THREE.Vector3(cxs,0,a),lp=G.worldToLocal(wp.clone());const jwW=j.gap+0.004;box(G,jwW,Hh,T,lp.x,Hh/2,-T/2,M.wall);box(G,jwW+0.002,r.skirting.height,0.018,lp.x,r.skirting.height/2,0.009,M.trim);wallPaperPart(G,r,side,lp.x-jwW/2-0.001,lp.x+jwW/2+0.001,0,Hh,false)})}));
   buildRoof(g,r,SG,cm,M);
   const fill=new THREE.PointLight(0xfff1df,0.3,Math.hypot(r.w,r.d)*2.2,2);fill.position.set(cx,r.h-0.4,cz);g.add(fill);fills.push(fill);
   r.features.filter(f=>f.kind==='downlights').forEach(f=>{const SI=slopeInfo(r),ins={N:0,S:0,E:0,W:0};SI.forEach(I=>ins[I.s]=I.run);
