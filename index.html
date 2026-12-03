@@ -362,6 +362,8 @@ html.hx #wpop .pe-ck,html.hx #wpop .pe-f{color:var(--ink)}html.hx #wpop .pe-f{co
 #dpane .pp details.dacc{border-bottom:1px solid var(--line)}#dpane .pp details.dacc:first-of-type{border-top:1px solid var(--line);margin-top:10px}
 #dpane .pp details.dacc>summary em .rs{font-style:normal;opacity:.7}
 #dpane .pp #dEdit .ed{border:0;padding:0;margin:0;background:none}#dpane .pp #dEdit .ed>h3{display:none}
+#dpane .pp .olist{display:flex;flex-direction:column;gap:4px}#dpane .pp .orow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}#dpane .pp .orow button{height:28px;min-height:0;padding:0 10px}
+#dpane .pp details[data-pacc=layout] .row button{height:32px;min-height:0;border-radius:999px;padding:0 12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -1684,7 +1686,8 @@ function design(r){let d=spec.designs[r.id];if(!d||typeof d!=='object'){d=spec.d
   if(!Array.isArray(d.items))d.items=[];return d}
 const LEDK=['shelves','stairs','bed','plinth'],LEDT={warm:'#ffb866',neutral:'#fff0d2',cool:'#e2eeff'},LEDN={shelves:'Under every shelf',stairs:'Under each stair tread',bed:'Under the top bunk / bed',plinth:'Plinth floor wash'};
 function sanLED(l){if(!l||typeof l!=='object')return null;const o={};let any=false;LEDK.forEach(k=>{o[k]=!!l[k];any=any||o[k]});o.tone=LEDT[l.tone]?l.tone:(/^#[0-9a-f]{6}$/i.test(l.tone||'')?l.tone.toLowerCase():'warm');o.level=[0.5,1,1.5].includes(+l.level)?+l.level:1;return any?o:null}
-function fixItem(it,r){const c=cat().items[it&&it.type];if(!c)return null;const s=SIDES.includes(it.wall)?it.wall:'N',L=wallLen(r,s);
+function fixItem(it,r){const o=fixItem0(it,r);if(o&&it){for(const k of ['plinth','interior','carry','layout'])if(it[k]!=null)o[k]=clone(it[k]);if(o.zones&&Array.isArray(it.zones)){const src=it.zones.filter(z=>z&&ZT[z.t]&&!ZT[z.t].under);o.zones.forEach((z,i)=>{const q=src[i];if(q&&q.t===z.t&&q.o&&q.o.layout)z.o.layout=clone(q.o.layout)})}}return o}
+function fixItem0(it,r){const c=cat().items[it&&it.type];if(!c)return null;const s=SIDES.includes(it.wall)?it.wall:'N',L=wallLen(r,s);
   if(it.type==='joinery'){let zs=(Array.isArray(it.zones)?it.zones:[]).map(normZone).filter(Boolean);if(!zs.length)zs=[zdef('shelves')];const o={type:'joinery',wall:s,zones:zs,opts:{},colour:it.colour?hex(it.colour,null):null,bedding:hex(it.bedding,'#8fa9c4'),elev:0};
     const src=it.opts||it.options||{};for(const k in c.opts)o.opts[k]=src[k]==null?k==='cornice':!!src[k];
     o.guard=['style','spindles','openings','cutouts','solid'].includes(it.guard)?it.guard:'style';o.motif=['style','stars_m','rockets','hearts','clouds','circles'].includes(it.motif)?it.motif:(it.motif==='stars'?'stars_m':'style');
@@ -2027,7 +2030,7 @@ const GEN={
     doorsRow(g,it,S,M,W,pl,ch,D-0.02,{drawers:it.opts.drawers,hy:'top'})},
   wallUnit(g,it,S,M){const W=it.width,H=it.height,D=it.depth;box(g,W,H,D-0.02,0,H/2,(D-0.02)/2,M.carcass);doorsRow(g,it,S,M,W,0,H,D-0.02,{hy:'bottom',glazed:it.opts.glazed})},
   tall(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.07);box(g,W,H-pl,D-0.02,0,pl+(H-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.06,0,pl/2,(D-0.06)/2,M.plinth||M.dark);doorsRow(g,it,S,M,W,pl,H,D-0.02,{hy:'mid',split:H>2.15})},
-  wardrobe(g,it,S,M){GEN.tall(g,it,S,M);if(it.opts.cornice)box(g,it.width+0.05,0.07,it.depth+0.03,0,it.height-0.035,(it.depth+0.03)/2,M.paint)},
+  wardrobe(g,it,S,M){if(it.layout){const pl=plH(0.07);box(g,it.width-0.02,pl,it.depth-0.06,0,pl/2,(it.depth-0.06)/2,M.plinth||M.dark);layBuild(g,it.width,pl,it.height,it.depth-0.02,it.layout,S,M)}else GEN.tall(g,it,S,M);if(it.opts.cornice)box(g,it.width+0.05,0.07,it.depth+0.03,0,it.height-0.035,(it.depth+0.03)/2,M.paint)},
   shelving(g,it,S,M){const W=it.width,H=it.height,D=it.depth,t=0.022,C=M.carcass,L=SHLOOKS.includes(it.look)?it.look:'classic';
     const BK=['#7b8b8f','#b9a582','#8c5a4a','#e2ddd2','#4f5d6b','#a7b39b','#c6a49a'];let sd=7+Math.round(W*13);const rr=()=>(sd=(sd*9301+49297)%233280)/233280;const FILL=it.fill||'some',PB=FILL==='full'?0.85:0.6;
     const books=(xa,xb,y,dd)=>{if(FILL==='none')return;let x=xa+0.02+rr()*(FILL==='full'?0.03:0.12);while(x<xb-0.18){if(rr()<PB){const n=3+(rr()*6|0),lean=rr()<0.15;for(let k=0;k<n&&x<xb-0.04;k++){const bh=0.17+rr()*0.09,bw=0.022+rr()*0.022,b=box(g,bw,bh,dd*0.7,x+bw/2,y+bh/2,dd*0.42,mat(BK[rr()*7|0],{roughness:.8}));if(lean&&k===n-1&&b){b.rotation.z=-0.25;b.position.x+=0.03}x+=bw+0.002}}
@@ -2389,7 +2392,7 @@ const GZ={
       [x0+0.03,x1-0.03].forEach((x,k)=>{const lowEnd=(dir<0)===(k===1),hh2=(lowEnd?r:top)+0.85;if(RS.metal){const p=new THREE.Mesh(new THREE.CylinderGeometry(0.019,0.019,hh2,16),RS.mt);p.position.set(x,hh2/2,D-0.05);p.castShadow=true;rg.add(p)}else box(rg,0.045,hh2,0.045,x,hh2/2,D-0.05,RS.mt)});
       if(c.it.opts.led){const s=box(g,L,0.01,0.012,cx,(top+r)/2+0.82,D-0.075,M.led,false);s.rotation.z=a}}},
   wardrobe(g,x0,x1,H,D,c){const{S,M}=c,w=x1-x0,cx=(x0+x1)/2,sg=new THREE.Group();sg.position.x=cx;g.add(sg);const top=c.under?H:H-(c.it.opts.cornice?0.17:0.11);
-    const pl=plH(0.07);box(sg,w,top-pl,D-0.03,0,pl+(top-pl)/2,(D-0.03)/2,M.carcass);box(sg,w,pl,D-0.07,0,pl/2,(D-0.07)/2,M.plinth||M.dark);doorsRow(sg,{},S,M,w,pl,top,D-0.03,{hy:'mid',split:top>2.25})},
+    const pl=plH(0.07);if(c.zone&&c.zone.o&&c.zone.o.layout){box(sg,w,pl,D-0.07,0,pl/2,(D-0.07)/2,M.plinth||M.dark);layBuild(sg,w,pl,top,D-0.03,c.zone.o.layout,S,M);return}box(sg,w,top-pl,D-0.03,0,pl+(top-pl)/2,(D-0.03)/2,M.carcass);box(sg,w,pl,D-0.07,0,pl/2,(D-0.07)/2,M.plinth||M.dark);doorsRow(sg,{},S,M,w,pl,top,D-0.03,{hy:'mid',split:top>2.25})},
   shelves(g,x0,x1,H,D,c){const sg=new THREE.Group();sg.position.x=(x0+x1)/2;g.add(sg);const zo=c.zone.o;GEN.shelving(sg,{width:x1-x0,depth:D,height:c.under?H:H-0.03,look:zo.look,gap:zo.gap,bay:zo.bay,fill:zo.fill,back:zo.back,backCol:zo.backCol,opts:{cupboards:zo.cupboards}},c.S,c.M)},
   nook(g,x0,x1,H,D,c){const{S,M}=c,o=c.zone.o,w=x1-x0,cx=(x0+x1)/2,fz=D-0.02,sh=0.45,top=Math.min(H-0.2,2.05);
     box(g,w,H,0.02,cx,H/2,0.01,M.inner);const pl=plH(0.08);box(g,w,pl,D-0.08,cx,pl/2,(D-0.08)/2,M.plinth||M.dark);box(g,w,sh-pl-0.035,D-0.03,cx,pl+(sh-pl-0.035)/2,(D-0.03)/2,M.carcass);
@@ -3146,6 +3149,74 @@ var PACC=new Set(),LASTSELK='';
 function pAcc(k,title,val,body,own){return`<details class="dacc" data-pacc="${k}" ${PACC.has(k)?'open':''}><summary><span>${title}</span><em>${own?'':'<i class="rs">Room · </i>'}${esc(val||'')}</em></summary><div class="dab">${body}</div></details>`}
 function pName(it){if(it.type==='joinery'){const zs=it.zones||[];return zs.length===1?zcat(zs[0].t).name:zs.map(z=>zcat(z.t).name).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3).join(' · ')}return(cat().items[it.type]||{}).name||it.type}
 function pReset(k){return`<div class="row" style="margin-top:8px"><button data-preset="${k}">Use the room setting</button></div>`}
+/* ---------- wardrobe layout: bays of doors and interior fittings ---------- */
+const FITN={shelf:'Shelf',rail:'Hanging rail',drawers:'Drawers',shoes:'Shoe rack',tray:'Pull-out tray'};
+function layDefault(W,IH){const n=Math.max(1,Math.round(W/0.6)),bays=[];for(let i=0;i<n;i++){const k=n===1?0:i%3;let fit;
+  if(k===0)fit=[{t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37}];else if(k===1)fit=[{t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37},{t:'shelf',y:IH/2},{t:'rail',y:IH/2-0.07}];else fit=[{t:'shelf',y:IH-0.3},{t:'shelf',y:IH-0.65},{t:'shelf',y:IH-1.0},{t:'drawers',y:0,n:3}];
+  bays.push({w:W/n,doors:1,hinge:i%2?'r':'l',glass:false,fit})}if(n===1)bays[0].doors=W>0.75?2:1;return{bays}}
+const LPRE={long:IH=>[{t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37}],double:IH=>[{t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37},{t:'shelf',y:IH/2},{t:'rail',y:IH/2-0.07}],shelves:IH=>{const a=[];for(let y=0.35;y<IH-0.15;y+=0.35)a.push({t:'shelf',y});return a},chest:IH=>{const a=[{t:'drawers',y:0,n:3}];for(let y=0.9;y<IH-0.15;y+=0.35)a.push({t:'shelf',y});return a},shoes:IH=>{const a=[];for(let y=0.08;y<IH*0.55;y+=0.26)a.push({t:'shoes',y});a.push({t:'shelf',y:IH-0.3},{t:'rail',y:IH-0.37});return a}};
+const LPREN={long:'Long hang',double:'Double hang',shelves:'Shelves',chest:'Drawers & shelves',shoes:'Shoes & hanging'};
+function fitH(f){return f.t==='drawers'?(f.n||3)*0.2:f.t==='shoes'?0.12:f.t==='tray'?0.1:f.t==='rail'?0.04:0.02}
+/* build a bay layout into g (centred on x=0): carcass shell, dividers, fittings, then the doors */
+function layBuild(g,W,y0,y1,D,L,S,M){const t=0.018,C=M.carcass,IN=M.cupIn||M.inner||C,ob=M.inner||C,IH=y1-y0-2*t,fz=D;
+  box(g,W,y1-y0,t,0,(y0+y1)/2,t/2,IN);box(g,t,y1-y0,D,-W/2+t/2,(y0+y1)/2,D/2,C);box(g,t,y1-y0,D,W/2-t/2,(y0+y1)/2,D/2,C);box(g,W,t,D,0,y1-t/2,D/2,C);box(g,W,t,D,0,y0+t/2,D/2,IN);
+  if(IN!==C){box(g,0.002,y1-y0-2*t,D-0.02,-W/2+t+0.001,(y0+y1)/2,D/2-0.01,IN,false);box(g,0.002,y1-y0-2*t,D-0.02,W/2-t-0.001,(y0+y1)/2,D/2-0.01,IN,false);box(g,W-2*t,0.002,D-0.02,0,y1-t-0.001,D/2-0.01,IN,false)}
+  const tot=L.bays.reduce((a,b)=>a+b.w,0)||1,ws=L.bays.map(b=>b.w*W/tot);let x=-W/2;const metal=M.metal||M.hw,split=y1-y0>2.2;
+  const GC=['#8f9fae','#c9b8a5','#3d4b5c','#e7e1d6','#7d6b5c','#a9b59a','#5e4a52'];let gs=3;const gr=()=>(gs=(gs*9301+49297)%233280)/233280;
+  L.bays.forEach((b,i)=>{const bw=ws[i],xa=x+(i?t/2:t),xb=x+bw-(i<L.bays.length-1?t/2:t),cx=(xa+xb)/2,iw=xb-xa,yb=y0+t;
+    if(i>0)box(g,t,IH,D-0.01,x,y0+t+IH/2,(D-0.01)/2,C);
+    (b.fit||[]).forEach(f=>{const y=yb+clamp(f.y,0,IH-fitH(f));
+      if(f.t==='shelf'){box(g,iw,t,D-0.05,cx,y+t/2,(D-0.05)/2+0.005,IN)}
+      else if(f.t==='rail'){const rl=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,iw,12),metal);rl.rotation.z=Math.PI/2;rl.position.set(cx,y,D*0.5);g.add(rl);
+        const below=(b.fit||[]).filter(q=>q!==f&&q.y<f.y).map(q=>q.y+fitH(q)).reduce((a,v)=>Math.max(a,v),0),drop=Math.min(1.1,f.y-below-0.08);
+        const n=Math.max(2,Math.floor(iw/0.07));for(let k=0;k<n;k++){const hx=xa+0.05+k*(iw-0.1)/Math.max(1,n-1);if(gr()<0.25)continue;const hg=new THREE.Mesh(new THREE.TorusGeometry(0.014,0.0025,6,10,Math.PI),metal);hg.position.set(hx,y+0.006,D*0.5);hg.rotation.y=Math.PI/2;g.add(hg);
+          if(drop>0.35){const len=Math.min(drop,0.55+gr()*0.5),gm=mat(GC[gr()*GC.length|0],{roughness:.95});const gb=box(g,0.025+gr()*0.02,len,Math.min(0.44,D-0.12),hx,y-0.03-len/2,D*0.5,gm);gb.rotation.y=(gr()-0.5)*0.12}}}
+      else if(f.t==='drawers'){const n=f.n||3,dh=0.2,SI=Object.assign({},S,{door:'slim'});for(let k=0;k<n;k++){const a=y+k*dh,fr=front(g,xa+0.004,xb-0.004,a+0.004,a+dh-0.004,D-0.04,SI,M);handle(g,cx,a+dh-0.06,fr,S,M,false)}}
+      else if(f.t==='shoes'){const sh=new THREE.Group();sh.position.set(cx,y+0.06,D/2);sh.rotation.x=0.32;g.add(sh);box(sh,iw,t,D-0.08,0,0,0,IN);box(sh,iw,0.03,0.012,0,0.02,(D-0.08)/2,IN);
+        for(let px=-iw/2+0.06;px<iw/2-0.08;px+=0.2){if(gr()<0.3)continue;const sm=mat(['#5b3a29','#1f1f22','#c7b9a5','#8a5a3c','#2d3a52'][gr()*5|0],{roughness:.6});[-0.045,0.045].forEach(o=>{box(sh,0.07,0.07,0.24,px+o,0.045,0.02,sm)})}}
+      else if(f.t==='tray'){box(g,iw-0.02,0.012,D-0.1,cx,y+0.006,D/2-0.03,IN);box(g,iw-0.02,0.08,0.012,cx,y+0.04,D-0.08,IN);box(g,0.012,0.08,D-0.1,xa+0.016,y+0.04,D/2-0.03,IN);box(g,0.012,0.08,D-0.1,xb-0.016,y+0.04,D/2-0.03,IN)}});
+    /* doors for this bay */
+    const parts=split?[[y0,y1-0.42],[y1-0.42,y1]]:[[y0,y1]],nd=b.doors==null?1:b.doors;
+    if(nd>0)parts.forEach(([a,c2],pi)=>{const segs=nd===2?[[x,x+bw/2,'r'],[x+bw/2,x+bw,'l']]:[[x,x+bw,b.hinge==='r'?'l':'r']];segs.forEach(([p,q,hs])=>{const fr=front(g,p,q,a,c2,fz,S,M,b.glass?(S.glaze||'clear'):false);const hy=pi===1?a+0.08:clamp(1.05,a+0.2,c2-0.2);handle(g,hs==='r'?q-0.05:p+0.05,hy,fr,S,M,true)})});
+    x+=bw})}
+/* editor */
+var LAY={view:'inside',bay:0,zi:null,drag:null};
+function layTarget(c){const it=c.it;if(it.type==='wardrobe')return{get:()=>it.layout,set:(L,i2)=>{i2.layout=L},W:it.width,IH:Math.max(1,it.height-0.07-0.06),D:it.depth};
+  if(it.type==='joinery'){const idx=it.zones.map((z,i)=>z.t==='wardrobe'?i:-1).filter(i=>i>=0);if(!idx.length)return null;if(!idx.includes(LAY.zi))LAY.zi=idx[0];const zi=LAY.zi,z=it.zones[zi];
+    return{idx,zi,get:()=>z.o.layout,set:(L,i2)=>{i2.zones[zi].o.layout=L},W:z.w,IH:Math.max(1,it.height-(it.opts&&it.opts.cornice?0.17:0.11)-0.07-0.036),D:zoneDepth?zoneDepth(z):0.6}}return null}
+function layGet(c){const T=layTarget(c);if(!T)return null;return{T,L:clone(T.get()||layDefault(T.W,T.IH))}}
+function laySVG(c,L,T){const W=T.W,IH=T.IH,pw=268,ph=Math.round(clamp(pw*IH/W,140,320)),sx=pw/W,sy=ph/IH,tot=L.bays.reduce((a,b)=>a+b.w,0)||1;let x=0,h='';
+  L.bays.forEach((b,i)=>{const bw=b.w*W/tot,X=x*sx,BW=bw*sx,sel=i===LAY.bay;
+    h+=`<rect x="${X}" y="0" width="${BW}" height="${ph}" fill="${LAY.view==='doors'?(b.doors===0?'#1a2926':'#4c5f5a'):sel?'#2f4440':'#22332f'}" stroke="${sel?'#88d1ab':'#3b504b'}" stroke-width="${sel?2:1}" data-bay="${i}"/>`;
+    if(LAY.view==='inside')(b.fit||[]).forEach((f,j)=>{const fh=fitH(f),Y=ph-(f.y+fh)*sy,fs=LAY.fit===i+':'+j?'#f4f6f5':null,k=`data-fit="${i}:${j}"`;
+      if(f.t==='shelf')h+=`<rect x="${X+2}" y="${ph-f.y*sy-3}" width="${BW-4}" height="5" fill="${fs||'#c9b48a'}" ${k} style="cursor:ns-resize"/>`;
+      else if(f.t==='rail')h+=`<g ${k} style="cursor:ns-resize"><rect x="${X+2}" y="${ph-f.y*sy-6}" width="${BW-4}" height="12" fill="transparent" ${k}/><line x1="${X+6}" y1="${ph-f.y*sy}" x2="${X+BW-6}" y2="${ph-f.y*sy}" stroke="${fs||'#cfd6d4'}" stroke-width="3" ${k}/>${[0.25,0.5,0.75].map(p=>`<path d="M${X+BW*p} ${ph-f.y*sy} l-7 9 h14 z" fill="none" stroke="#9aa3a1" ${k}/>`).join('')}</g>`;
+      else if(f.t==='drawers'){for(let q=0;q<(f.n||3);q++)h+=`<rect x="${X+4}" y="${ph-(f.y+(q+1)*0.2)*sy+1}" width="${BW-8}" height="${0.2*sy-2}" rx="2" fill="${fs?'#6f8a83':'#4c5f5a'}" stroke="#88d1ab" ${k} style="cursor:ns-resize"/>`}
+      else if(f.t==='shoes')h+=`<g ${k} style="cursor:ns-resize"><line x1="${X+4}" y1="${ph-f.y*sy}" x2="${X+BW-4}" y2="${ph-(f.y+0.1)*sy}" stroke="${fs||'#c9b48a'}" stroke-width="4" ${k}/>${[0.3,0.6].map(p=>`<rect x="${X+BW*p-5}" y="${ph-(f.y+0.05+p*0.1)*sy-9}" width="10" height="8" fill="#9aa3a1" ${k}/>`).join('')}</g>`;
+      else h+=`<rect x="${X+4}" y="${ph-(f.y+0.1)*sy}" width="${BW-8}" height="${0.1*sy}" fill="none" stroke="${fs||'#c9b48a'}" stroke-width="2" ${k} style="cursor:ns-resize"/>`});
+    else{const nd=b.doors==null?1:b.doors;if(nd===2)h+=`<line x1="${X+BW/2}" y1="4" x2="${X+BW/2}" y2="${ph-4}" stroke="#88d1ab"/><circle cx="${X+BW/2-7}" cy="${ph*0.55}" r="2.5" fill="#c9b48a"/><circle cx="${X+BW/2+7}" cy="${ph*0.55}" r="2.5" fill="#c9b48a"/>`;
+      else if(nd===1)h+=`<circle cx="${b.hinge==='r'?X+8:X+BW-8}" cy="${ph*0.55}" r="2.5" fill="#c9b48a"/><path d="M${b.hinge==='r'?X+BW:X} 6 L${b.hinge==='r'?X+6:X+BW-6} ${ph/2} L${b.hinge==='r'?X+BW:X} ${ph-6}" fill="none" stroke="#88d1ab" stroke-dasharray="3 3" opacity=".6"/>`;
+      else h+=`<text x="${X+BW/2}" y="${ph/2}" fill="#9aa3a1" font-size="11" text-anchor="middle">Open</text>`;if(b.glass&&nd)h+=`<rect x="${X+8}" y="10" width="${BW-16}" height="${ph-20}" fill="#9fc6d8" opacity=".25"/>`}
+    h+=`<text x="${X+BW/2}" y="${ph+14}" fill="${sel?'#88d1ab':'#9aa3a1'}" font-size="11" text-anchor="middle">${bw.toFixed(2)}</text>`;
+    if(i>0)h+=`<rect x="${X-5}" y="0" width="10" height="${ph}" fill="transparent" data-div="${i}" style="cursor:ew-resize"/><line x1="${X}" y1="0" x2="${X}" y2="${ph}" stroke="#88d1ab" stroke-width="2" data-div="${i}" style="cursor:ew-resize"/>`;
+    x+=bw});
+  return`<svg id="laySvg" viewBox="-2 -2 ${pw+4} ${ph+20}" width="100%" style="max-width:${pw+4}px;touch-action:none;display:block;margin:4px auto 0" role="img" aria-label="Wardrobe layout">${h}</svg>`}
+function layBody(c){const G=layGet(c);if(!G)return'';const{T,L}=G,b=L.bays[clamp(LAY.bay,0,L.bays.length-1)];LAY.bay=clamp(LAY.bay,0,L.bays.length-1);
+  const fitList=(b.fit||[]).map((f,j)=>`<div class="orow"><span>${FITN[f.t]}${f.t==='drawers'?' ×'+(f.n||3):''} <small class="note" style="margin:0">at ${f.y.toFixed(2)} m</small></span><button data-lfx="${j}" aria-label="Remove">×</button></div>`).join('');
+  return`${T.idx&&T.idx.length>1?`<div class="seg" style="margin-bottom:8px">${T.idx.map((zi,k)=>`<button data-lzone="${zi}" aria-pressed="${zi===T.zi}">Wardrobe ${k+1}</button>`).join('')}</div>`:''}
+  <div class="seg">${[['inside','Inside'],['doors','Doors']].map(([k,l])=>`<button data-lview="${k}" aria-pressed="${LAY.view===k}">${l}</button>`).join('')}</div>
+  ${laySVG(c,L,T)}
+  <p class="note" style="margin:6px 0 8px">Click a bay to choose it. Drag the lines between bays to resize them${LAY.view==='inside'?', and drag fittings up or down':''}.</p>
+  <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px"><b style="font-weight:600">Bay ${LAY.bay+1}</b><button data-lbay="add">Add a bay</button>${L.bays.length>1?'<button data-lbay="rm">Remove this bay</button>':''}${T.get()?'<button data-lbay="reset">Reset layout</button>':''}</div>
+  ${LAY.view==='inside'?`<p class="klab">Add a fitting</p><div class="row" style="flex-wrap:wrap;gap:6px">${Object.keys(FITN).map(k=>`<button data-ladd="${k}">${FITN[k]}</button>`).join('')}</div>
+    <p class="klab">Quick layouts</p><div class="row" style="flex-wrap:wrap;gap:6px">${Object.keys(LPREN).map(k=>`<button data-lpre="${k}">${LPREN[k]}</button>`).join('')}</div>
+    ${fitList?`<p class="klab">In this bay</p><div class="olist">${fitList}</div>`:''}`
+  :`<p class="klab">Doors</p><div class="seg">${[[0,'Open'],[1,'One door'],[2,'Two doors']].map(([v,l])=>`<button data-ldoors="${v}" aria-pressed="${(b.doors==null?1:b.doors)===v}">${l}</button>`).join('')}</div>
+    ${(b.doors==null?1:b.doors)===1?`<p class="klab">Hinged on the</p><div class="seg">${[['l','Left'],['r','Right']].map(([v,l])=>`<button data-lhinge="${v}" aria-pressed="${(b.hinge||'l')===v}">${l}</button>`).join('')}</div>`:''}
+    ${b.doors!==0?`<label class="opt" style="margin-top:8px"><input type="checkbox" data-lglass ${b.glass?'checked':''}> Glazed door${b.doors===2?'s':''}</label>`:''}`}`}
+function layCommit(L){const c=curItem();if(!c)return;const T=layTarget(c);if(!T)return;pieceMut(it=>T.set(L,it))}
+function layEdit(fn){const c=curItem();if(!c)return;const G=layGet(c);if(!G)return;fn(G.L,G.T);layCommit(G.L)}
+function layOpenNow(){const c=curItem(),g=c&&pieceGroupOf(c);if(!g)return;g.traverse(o=>{const u=o.userData&&o.userData.openable;if(!u)return;const v=LAY.view==='inside'?1:0;u.t=u.target=v;if(u.kind==='door')o.rotation.y=u.dir*1.75*v;else o.position.z=u.dz*v})}
 function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=DOORS.includes(it.door)?it.door:roomDoor(r),hsR=roomHS(r),hs=Object.assign({},hsR,it.hs||{}),I=it.interior||d.interior,pm=plinthMode(r,d,it),wn=WALLN[it.wall]||'';
   let price='';try{price=money(priceOf(it,S))}catch(e){}
   const tall=['joinery','wardrobe','tall','shelving'].includes(it.type),hasFronts=it.type!=='panelling'&&it.type!=='shelving'||(it.opts&&it.opts.cupboards);
@@ -3153,6 +3224,7 @@ function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=
   el.innerHTML=`<div class="pp"><button class="pback" data-pback="1"><i aria-hidden="true">←</i> Room settings</button>
   <div class="phead"><div><div class="pname">${esc(pName(it))}</div><div class="note" style="margin:2px 0 0">${wn?esc(wn)+' wall · ':''}${(+it.width).toFixed(2)} × ${(+it.depth||0).toFixed(2)} × ${(+it.height).toFixed(2)} m</div></div>${price?`<div class="pprice">${price}</div>`:''}</div>
   <div class="pacts">${hasFronts?`<button data-pa="open">${pieceOpen(it)?'Close doors':'Open doors'}</button>`:''}<button data-act="dup">Duplicate</button>${canWrite!==false?'<button data-pa="lib">Save to library</button>':''}<button data-pa="led">Lighting${it.led?' ✦':''}</button><button class="rm" data-act="del">Remove</button></div>
+  ${layTarget(c)?pAcc('layout','Wardrobe layout',(()=>{const G=layGet(c);return G?G.L.bays.length+' bay'+(G.L.bays.length>1?'s':''):''})(),layBody(c),true):''}
   ${pAcc('size','Size & layout',(+it.width).toFixed(2)+' m wide',`<div id="dEdit"></div>`,true)}
   ${hasFronts?pAcc('fronts','Doors & drawer fronts',DOORN[door]||door,`<div class="tgrid">${DOORS.map(k=>`<button data-pdoor="${k}" aria-pressed="${door===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(k)}</i>${DOORN[k]}</button>`).join('')}</div>${it.door?pReset('door'):''}`,!!it.door):''}
   ${pAcc('colour','Colour',it.colour?'Own colour':'Colour scheme',`<div class="row"><label class="fcust"><input type="color" data-pcol value="${esc(it.colour||S.paint)}"> Paint colour</label></div><div class="sw" style="margin-top:8px">${cat().styles.map(s=>`<button data-pcolv="${esc(s.paint)}" aria-pressed="${!!it.colour&&String(it.colour).toLowerCase()===String(s.paint).toLowerCase()}"><i style="background:${esc(s.paint)}"></i>${esc(s.name)}</button>`).join('')}</div>${it.colour?pReset('colour'):''}`,!!it.colour)}
@@ -3165,7 +3237,7 @@ function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=
   ${it.type!=='panelling'?pAcc('base','Top & base',PLINTHN[pm]+(r.coving.present&&tall?(it.carry===false?' · own top':' · room cornice'):''),`<p class="klab" style="margin-top:0">Base</p><div class="tgrid">${Object.keys(PLINTHN).map(k=>`<button data-pplinth="${k}" aria-pressed="${pm===k}">${PLINTHN[k]}</button>`).join('')}</div>${it.plinth?pReset('plinth'):''}
     ${r.coving.present&&tall?`<p class="klab">Top</p><label class="opt"><input type="checkbox" data-pcarry ${it.carry!==false?'checked':''}> Run up to the ceiling with the room's cornice across the front</label>`:''}`,!!it.plinth||it.carry===false):''}
   </div>`;
-  renderDEdit()}
+  renderDEdit();if(PACC.has('layout')&&!OPENM)setTimeout(layOpenNow,0)}
 function pieceGroupOf(c){let g=null;if(!designGroup)return null;designGroup.traverse(o=>{if(!g&&o.userData&&o.userData.item===sel.idx&&o.userData.iroom===c.r.id&&o.userData.leg==null)g=o});return g}
 function pieceOpen(){const c=curItem();if(!c)return false;const g=pieceGroupOf(c);let open=false;if(g)g.traverse(o=>{if(o.userData&&o.userData.openable&&o.userData.openable.target)open=true});return open}
 function pieceMut(fn){const c=curItem();if(!c)return;fn(c.it,c);save();buildDesign();renderDesign();renderQuote()}
@@ -3235,7 +3307,7 @@ function interiorBody(r,d){const I=d.interior||{k:'none'},tabk=INTAB||(I.k==='no
 function setRoomInterior(r,I){groupRooms(r).forEach(q=>{const dq=design(q);if(!I||I.k==='none')delete dq.interior;else dq.interior=I});save();buildDesign();renderDesign()}
 function setRoomCorn(r,fn){groupRooms(r).forEach(q=>{fn(q);if(q.confidence)q.confidence.coving='edited'});spec=norm(spec);save();build();syncJson();renderDesign()}
 function setRoomWalls(r,col,paper){groupRooms(r).forEach(q=>{if(col){q.walls.colour=col;if(q.confidence)q.confidence.walls='edited';if(paper===undefined)q.paper.kind='none'}if(paper!==undefined){q.paper.kind=paper;if(paper!=='none')SIDES.forEach(sd=>q.paper.walls[sd]=true)}});spec=norm(spec);save();build();syncJson();renderDesign()}
-$('#dpane').addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.pacc){t.open?PACC.add(t.dataset.pacc):PACC.delete(t.dataset.pacc);if(t.dataset.pacc==='interior'&&!OPENM&&t.open){const c=curItem(),g=c&&pieceGroupOf(c);if(g)g.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=1;OPN.add(o)}})}return}if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc);if(t.dataset.acc==='interior'&&!OPENM)openAll(t.open?1:0)},true);
+$('#dpane').addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.pacc){t.open?PACC.add(t.dataset.pacc):PACC.delete(t.dataset.pacc);if(t.dataset.pacc==='layout'&&!OPENM){if(t.open){const c=curItem(),T=c&&layTarget(c);if(T&&!T.get()){const G=layGet(c);layCommit(G.L);return}layOpenNow()}else{const c=curItem(),g=c&&pieceGroupOf(c);if(g)g.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=0;OPN.add(o)}})}}if(t.dataset.pacc==='interior'&&!OPENM&&t.open){const c=curItem(),g=c&&pieceGroupOf(c);if(g)g.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=1;OPN.add(o)}})}return}if(!t.dataset||!t.dataset.acc)return;t.open?DACC.add(t.dataset.acc):DACC.delete(t.dataset.acc);if(t.dataset.acc==='interior'&&!OPENM)openAll(t.open?1:0)},true);
 function renderDItems(){const el=$('#dItems'),r=room();if(!el||!r)return;const d=design(r),S=styleOf(d.style);
   const tot=d.items.reduce((a,it)=>a+priceOf(it,S),0);
   el.innerHTML=d.items.length?`<div class="items">${d.items.map((it,i)=>{const w=issues(r,d.items,i);return`<button class="ib" data-sel="${i}" aria-pressed="${!!sel&&sel.room===r.id&&sel.idx===i}"><span>${esc((cat().items[it.type]||{name:it.type}).name)}<small>${WALLN[it.wall]} wall · ${it.type==='joinery'?it.width.toFixed(2)+' m wide, '+it.height.toFixed(2)+' m high · '+it.zones.map(z=>zcat(z.t).name.toLowerCase()).join(' + '):it.width.toFixed(2)+' × '+it.depth.toFixed(2)+' × '+it.height.toFixed(2)+' m'+(retLen(it)?' · + '+retLen(it).toFixed(2)+' m round the corner':'')}</small>${w.map(x=>`<em>⚠ ${esc(x)}</em>`).join('')}</span><b>${money(priceOf(it,S))}</b></button>`}).join('')}</div><p class="tot"><span>${esc(S.name)} · before fitting and VAT</span><b>${money(tot)}</b></p>`
@@ -3260,6 +3332,7 @@ $('#dpane').addEventListener('input',e=>{const t=e.target,r=room();if(!r)return;
   if(t.dataset.i){if(t.type==='number')return;const k=t.dataset.i,v=t.type==='color'?t.value:+t.value;if(t.type!=='color'&&!Number.isFinite(v))return;setItem({[k]:v},k==='width')}});
 $('#dpane').addEventListener('change',e=>{const t=e.target,r=room();if(!r)return;const d=design(r);
   if(t.dataset.pcol!==undefined){pieceMut(it=>it.colour=t.value);return}
+  if(t.dataset.lglass!==undefined){layEdit(L=>{L.bays[LAY.bay].glass=t.checked});return}
   if(t.dataset.pcarry!==undefined){pieceMut(it=>{if(t.checked)delete it.carry;else it.carry=false});return}
   if(t.dataset.wpaper!==undefined){setRoomWalls(r,null,t.value);return}
   if(t.dataset.wpslope!==undefined){groupRooms(r).forEach(q=>q.paper.slopes=t.checked);spec=norm(spec);save();build();syncJson();return}
@@ -3278,6 +3351,15 @@ $('#dpane').addEventListener('click',e=>{const b=e.target.closest('button');if(!
     if(k==='open'){const g=pieceGroupOf(c);if(g){const v=pieceOpen()?0:1;g.traverse(o=>{if(o.userData&&o.userData.openable){o.userData.openable.target=v;OPN.add(o)}})}setTimeout(renderDesign,50);return}
     if(k==='lib'){b.disabled=true;b.textContent='Saving…';libSave('piece',{name:''}).then(id=>{b.textContent=id?'Saved ✓':'Not saved';setTimeout(renderDesign,1800)});return}
     if(k==='led'){const bb=b.getBoundingClientRect();openLedPop(bb.right+160,bb.top+20);return}}
+  if(b.dataset.lview){LAY.view=b.dataset.lview;LAY.fit=null;renderDesign();return}
+  if(b.dataset.lzone){LAY.zi=+b.dataset.lzone;LAY.bay=0;renderDesign();return}
+  if(b.dataset.lbay){const k=b.dataset.lbay;if(k==='reset'){const c=curItem(),T=c&&layTarget(c);if(T)pieceMut(it=>T.set(undefined,it)&&0||(it.type==='wardrobe'?delete it.layout:delete it.zones[T.zi].o.layout));LAY.bay=0;return}
+    layEdit((L,T)=>{if(k==='add'){const nb=clone(L.bays[LAY.bay]);nb.w=L.bays[LAY.bay].w/2;L.bays[LAY.bay].w/=2;L.bays.splice(LAY.bay+1,0,nb);LAY.bay++}else if(k==='rm'&&L.bays.length>1){const w=L.bays[LAY.bay].w;L.bays.splice(LAY.bay,1);LAY.bay=Math.max(0,LAY.bay-1);L.bays[LAY.bay].w+=w}});return}
+  if(b.dataset.ladd){const k=b.dataset.ladd;layEdit((L,T)=>{const bb=L.bays[LAY.bay];bb.fit=bb.fit||[];const used=bb.fit.map(f=>[f.y,f.y+fitH(f)]);let y=k==='drawers'?0:T.IH*0.5;const f={t:k,y};if(k==='drawers')f.n=3;for(let tries=0;tries<20&&used.some(([a,b2])=>y<b2+0.02&&y+fitH(f)>a-0.02);tries++)y=(y+0.17)%(T.IH-fitH(f));f.y=+y.toFixed(3);bb.fit.push(f)});return}
+  if(b.dataset.lpre){const k=b.dataset.lpre;layEdit((L,T)=>{L.bays[LAY.bay].fit=LPRE[k](T.IH).map(f=>Object.assign({},f,{y:+f.y.toFixed(3)}))});return}
+  if(b.dataset.lfx!=null){const j=+b.dataset.lfx;layEdit(L=>{L.bays[LAY.bay].fit.splice(j,1)});return}
+  if(b.dataset.ldoors!=null){const v=+b.dataset.ldoors;layEdit(L=>{L.bays[LAY.bay].doors=v});return}
+  if(b.dataset.lhinge){layEdit(L=>{L.bays[LAY.bay].hinge=b.dataset.lhinge});return}
   if(b.dataset.preset){const k=b.dataset.preset;pieceMut(it=>{if(k==='door'){it.door=null;if(it.zones)it.zones.forEach(z=>{delete z.o.door})}else if(k==='hs'){delete it.hs;delete it.hov;if(it.handle)it.handle='style';if(it.zones)it.zones.forEach(z=>delete z.hs)}else delete it[k]});return}
   if(b.dataset.pdoor){pieceMut((it,c)=>{it.door=b.dataset.pdoor;if(it.zones)it.zones.forEach(z=>{delete z.o.door});const f=fixItem(it,c.r);if(f)Object.assign(it,f)});return}
   if(b.dataset.pcolv){pieceMut(it=>it.colour=b.dataset.pcolv);return}
@@ -3952,6 +4034,18 @@ function peWire(){const svg=$('#peSvg');
 $('#bPlanEd').onclick=openPlanEd;
 
 resize();build();syncJson();showTab('design');loop();
+
+$('#dpane').addEventListener('pointerdown',e=>{const sv=e.target.closest&&e.target.closest('#laySvg');if(!sv)return;const t=e.target,c=curItem();if(!c)return;const G=layGet(c);if(!G)return;
+  const pt=ev=>{const m=sv.getScreenCTM().inverse(),p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(m);return p};const pw=268,W=G.T.W,IH=G.T.IH,ph=Math.round(clamp(pw*IH/W,140,320)),sx=pw/W,sy=ph/IH;
+  if(t.dataset.div){const i=+t.dataset.div,L=G.L,tot=L.bays.reduce((a,b)=>a+b.w,0),k=tot/W;e.preventDefault();sv.setPointerCapture(e.pointerId);
+    const left=L.bays.slice(0,i-1).reduce((a,b)=>a+b.w,0),pair=L.bays[i-1].w+L.bays[i].w;
+    const mv=ev=>{const x=pt(ev).x/sx*k;const a=clamp(x-left,0.3*k,pair-0.3*k);L.bays[i-1].w=a;L.bays[i].w=pair-a;sv.outerHTML=laySVG(c,L,G.T);LAY.drag=L};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(LAY.drag){const L2=LAY.drag;LAY.drag=null;layCommit(L2)}};addEventListener('pointermove',mv);addEventListener('pointerup',up);return}
+  const fk=t.dataset.fit||(t.parentNode&&t.parentNode.dataset&&t.parentNode.dataset.fit);
+  if(fk&&LAY.view==='inside'){const[i,j]=fk.split(':').map(Number),L=G.L,f=L.bays[i].fit[j];LAY.bay=i;LAY.fit=fk;e.preventDefault();const y0=pt(e).y,f0=f.y;let moved=false;
+    const mv=ev=>{const dy=(pt(ev).y-y0)/sy;if(Math.abs(dy)>0.01)moved=true;f.y=+clamp(Math.round((f0-dy)/0.01)*0.01,0,IH-fitH(f)).toFixed(3);const s2=$('#laySvg');if(s2)s2.outerHTML=laySVG(c,L,G.T);LAY.drag=L};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);const L2=LAY.drag;LAY.drag=null;if(moved&&L2)layCommit(L2);else renderDesign()};addEventListener('pointermove',mv);addEventListener('pointerup',up);return}
+  if(t.dataset.bay!=null){LAY.bay=+t.dataset.bay;LAY.fit=null;renderDesign()}});
 
 $('#bOpen').onclick=()=>{if(view.mode==='house')return;if(tab==='survey')showTab('design');openSet(!OPENM)};
 $('#openBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ob==='close')openAll(0);else openSet(false)});
