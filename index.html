@@ -881,13 +881,15 @@ function wallSide(g,r,s,M){
     else{box(sg,0.75,0.85,0.02,u,0.43,bd+0.006,soot);if(f.style==='stove'){box(sg,0.5,0.52,0.36,u,0.04+0.3,bd+0.2,iron);box(sg,0.36,0.3,0.01,u,0.36,bd+0.385,mat('#2a2522',{roughness:.2,metalness:.2}));const fl=new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.065,0.35,16),iron);fl.position.set(u,0.73,bd+0.2);fl.castShadow=true;sg.add(fl)}}
   });
   /* light caps on the cut ends of the wall, so an exposed end reads as a clean section instead of a dark shadowed sliver */
-  {const capM=capMat(bodyCol(r));[[0,-1],[L,1]].forEach(([u,dir])=>{if(os.some(o=>o.joined&&(dir<0?o.u0<0.06:o.u1>L-0.06)))return;const c=new THREE.Mesh(new THREE.PlaneGeometry(T,H),capM);c.rotation.y=dir*Math.PI/2;c.position.set(u+dir*0.0008,H/2,-T/2);c.userData.cap=1;sg.add(c)})}
+  {const P=r.paper,papered=P&&P.kind!=='none'&&P.walls[s];[[0,-1],[L,1]].forEach(([u,dir])=>{if(os.some(o=>o.joined&&(dir<0?o.u0<0.06:o.u1>L-0.06)))return;const capM=papered?capPaper(P,H):capMat(bodyCol(r));if(!capM)return;const c=new THREE.Mesh(new THREE.PlaneGeometry(T,H),capM);c.rotation.y=dir*Math.PI/2;c.position.set(u+dir*0.0008,H/2,-T/2);c.userData.cap=1;sg.add(c)})}
   sg.userData.side=s;return sg;
 }
 /* the colour of a wall's body (cut ends, joints, dormer sides): under wallpaper the paint colour is hidden, so use the paper's own average tone */
 const wpAvg=new Map();function bodyCol(r){const P=r.paper;if(!P||P.kind==='none'||!SIDES.some(sd=>P.walls[sd]))return r.walls.colour;const k=P.kind+'|'+(P.col||'');if(wpAvg.has(k))return wpAvg.get(k);let out='#ece6dc';
   try{if(!P.kind.startsWith('u:')){const src=wallpaperCanvas(P.kind,P.col||WPDEF[P.kind]),c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(src,0,0,1,1);const d=x.getImageData(0,0,1,1).data;out='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('')}}catch(e){}
   wpAvg.set(k,out);return out}
+/* the cut end of a papered wall shows the paper wrapping round it, lit evenly so it never drops into shadow */
+function capPaper(P,H){const k='p|'+P.kind+'|'+(P.col||'')+'|'+H.toFixed(2);if(capMats.has(k))return capMats.get(k);const m0=paperMat(P.kind,P.col,0,T,0,H);if(!m0)return null;const m=new THREE.MeshBasicMaterial({map:m0.map,color:new THREE.Color(0.8,0.8,0.8),side:THREE.DoubleSide});capMats.set(k,m);return m}
 const capMats=new Map();function capMat(col){if(!capMats.has(col)){const c=lin(col).clone?lin(col).clone():new THREE.Color(col);c.multiplyScalar(0.86);capMats.set(col,new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}))}return capMats.get(col)}
 function slopeTxt(r){const SI=slopeInfo(r);if(!SI.length)return'';const gab=SIDES.filter(s=>!r.slopes[s].on);
   return`\nSLOPED CEILING (loft room): the flat ceiling is ${r.h.toFixed(2)} m high. `+SI.map(I=>`The ${I.s} side slopes: ${I.k.toFixed(2)} m high at the ${I.s} wall, rising ${Math.tan(I.p).toFixed(2)} m per metre out from it, reaching the flat ceiling ${I.run.toFixed(2)} m out`).join('. ')+`. Gable (full-height) walls: ${gab.join(', ')||'none'}.
@@ -979,7 +981,7 @@ function buildRoom(r,root){
   const SG={};SIDES.forEach(s=>SG[s]=wallSide(g,r,s,M));
   ['N','W'].forEach(s=>joinsOn(r,s).forEach(j=>{if(j.gap<0.005)return;const ns=s==='N',len=j.a1-j.a0,cxs=ns?(j.a0+j.a1)/2:r.x-j.gap/2,czs=ns?r.z-j.gap/2:(j.a0+j.a1)/2,pw=ns?len:j.gap+0.004,pd=ns?j.gap+0.004:len;
     const f=new THREE.Mesh(floorGeo(r,pw,pd,cxs,czs),floorMat(r));f.rotation.x=-Math.PI/2;f.position.set(cxs,0.001,czs);f.receiveShadow=true;g.add(f);
-    const cs=new THREE.Mesh(new THREE.PlaneGeometry(pw,pd),cm);cs.rotation.x=Math.PI/2;cs.position.set(cxs,Math.min(r.h,j.b.h),czs);g.add(cs);ceilings.push(cs);
+    const cs=new THREE.Mesh(new THREE.PlaneGeometry(pw,pd),cm);cs.rotation.x=Math.PI/2;cs.position.set(cxs,Math.min(r.h,j.b.h),czs);cs.castShadow=cs.receiveShadow=true;g.add(cs);ceilings.push(cs);
     const Hh=Math.min(r.h,j.b.h),b=j.b,ends=ns?[[j.a0,r.x,b.x,-1],[j.a1,r.x+r.w,b.x+b.w,1]]:[[j.a0,r.z,b.z,-1],[j.a1,r.z+r.d,b.z+b.d,1]];
     ends.forEach(([a,e1,e2,sg])=>{if(Math.abs(e1-a)>0.01||Math.abs(e2-a)>0.01)return;const side=ns?(sg<0?'W':'E'):(sg<0?'N':'S'),G=SG[side];G.updateWorldMatrix(true,false);const wp=ns?new THREE.Vector3(a,0,czs):new THREE.Vector3(cxs,0,a),lp=G.worldToLocal(wp.clone());const jwW=j.gap+0.004;box(G,jwW,Hh,T,lp.x,Hh/2,-T/2,M.wall);box(G,jwW+0.002,r.skirting.height,0.018,lp.x,r.skirting.height/2,0.009,M.trim);wallPaperPart(G,r,side,lp.x-jwW/2-0.001,lp.x+jwW/2+0.001,0,Hh,false)})}));
   buildRoof(g,r,SG,cm,M);
