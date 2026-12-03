@@ -1962,10 +1962,11 @@ function frontWrap(g,args){if(g.userData&&g.userData.front)return front0(g,...ar
 /* after a piece is built: hinge every door at its edge, give every drawer a box, and hollow out the cupboards behind doors with shelves or a hanging rail */
 function openPrep(it,g,IM){const fronts=[];g.traverse(n=>{if(n.userData&&n.userData.front&&!(n.parent&&n.parent.userData&&n.parent.userData.front))fronts.push(n)});if(!fronts.length)return;
   const inner=IM.inner||IM.carcass,metal=IM.metal||IM.hw,doors=[];
-  fronts.forEach(fg=>{const u=fg.userData.front,w=u.x1-u.x0,h=u.y1-u.y0,cx=(u.x0+u.x1)/2,kind=u.kind||(h>0.55?'door':'drawer'),par=fg.parent,pv=new THREE.Group();par.add(pv);
+  fronts.forEach(fg=>{const u=fg.userData.front,w=u.x1-u.x0,h=u.y1-u.y0,cx=(u.x0+u.x1)/2,kind=u.kind;if(!kind)return;if(kind==='drawer'&&(u.y0+(it.elev||0))>1.1)return;const par=fg.parent,pv=new THREE.Group();par.add(pv);
     if(kind==='door'){const hingeL=u.hx==null?true:u.hx>cx,px=hingeL?u.x0:u.x1;box(fg,w-0.008,h-0.008,0.008,cx,(u.y0+u.y1)/2,u.z-0.005,IM.paint,false);pv.position.set(px,0,u.z);fg.position.set(-px,0,-u.z);pv.add(fg);pv.userData.openable={kind:'door',dir:hingeL?-1:1,t:0};doors.push(u)}
     else{pv.add(fg);const dd=clamp(u.z-0.06,0.18,0.5),hb=clamp(h-0.07,0.06,0.26),bw=Math.max(0.05,w-0.05),yb=u.y0+0.03,zb=u.z-dd/2-0.002;
-      box(fg,bw,0.012,dd,cx,yb,zb,inner,false);box(fg,0.012,hb,dd,cx-bw/2+0.006,yb+hb/2,zb,inner,false);box(fg,0.012,hb,dd,cx+bw/2-0.006,yb+hb/2,zb,inner,false);box(fg,bw,hb,0.012,cx,yb+hb/2,u.z-dd,inner,false);
+      const ob=IM.innerBase||inner;box(fg,bw,0.012,dd,cx,yb,zb,ob,false);box(fg,0.012,hb,dd,cx-bw/2+0.006,yb+hb/2,zb,ob,false);box(fg,0.012,hb,dd,cx+bw/2-0.006,yb+hb/2,zb,ob,false);box(fg,bw,hb,0.012,cx,yb+hb/2,u.z-dd,ob,false);
+      if(inner!==ob){const iw=bw-0.024,ih=hb-0.006;box(fg,iw,0.002,dd-0.024,cx,yb+0.0065,zb,inner,false);box(fg,0.002,ih,dd-0.024,cx-bw/2+0.0125,yb+0.006+ih/2,zb,inner,false);box(fg,0.002,ih,dd-0.024,cx+bw/2-0.0125,yb+0.006+ih/2,zb,inner,false);box(fg,iw,ih,0.002,cx,yb+0.006+ih/2,u.z-dd+0.0065,inner,false);box(fg,iw,ih,0.002,cx,yb+0.006+ih/2,u.z-0.0255,inner,false)}
       pv.userData.openable={kind:'drawer',dz:dd*0.8,t:0}}});
   if(!doors.length)return;
   g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert();const cars=[];
@@ -3183,7 +3184,7 @@ function interiorMat(I){if(!I||!I.k||I.k==='none')return null;const key=JSON.str
   else if(I.k==='paint')m=mat(I.v||'#f1ece3',{roughness:.75});
   else if(I.k==='fabric'){const t=new THREE.CanvasTexture(inFabricCanvas(I.v||'linen',I.c||'#d8cbb6'));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.repeat.set(3,3);m=new THREE.MeshStandardMaterial({map:t,roughness:I.v==='velvet'?1:0.92,metalness:0});if(envTex){m.envMap=envTex;m.envMapIntensity=I.v==='velvet'?0.25:0.12}}
   inCache.set(key,m);return m}
-function applyInterior(IM,I){const m=interiorMat(I);if(!m)return;IM.inner=m;IM.back=m;IM.shelfIn=m}
+function applyInterior(IM,I){IM.innerBase=IM.inner;const m=interiorMat(I);if(!m)return;IM.inner=m;IM.back=m;IM.shelfIn=m}
 function inLabel(I){if(!I||!I.k||I.k==='none')return'Matches the paint';if(I.k==='wood')return(INWOOD.find(q=>q[0]===I.v)||[0,'Timber'])[1];if(I.k==='paint')return(INPAINT.find(q=>q[0]===I.v)||[0,'Painted'])[1];return(INFAB.find(q=>q[0]===I.v)||[0,'Fabric'])[1]+' lining'}
 var INTAB=null;
 function interiorBody(r,d){const I=d.interior||{k:'none'},tabk=INTAB||(I.k==='none'?'wood':I.k);
