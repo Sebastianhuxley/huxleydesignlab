@@ -101,6 +101,54 @@ button.danger{border-color:#b3261e;color:#b3261e}
 .popdrag{box-shadow:0 18px 50px #0005!important;opacity:.97}#wpop .hp-h{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
 .savedot{position:absolute;right:92px;bottom:34px;z-index:6;display:flex;align-items:center;gap:7px;padding:6px 11px 6px 9px;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.88);backdrop-filter:blur(6px);font:500 12px/1 inherit;color:#4a463f;box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:pointer}.savedot i{width:8px;height:8px;border-radius:50%;background:#3f9b62;flex:none}.savedot.pending i{background:#c9a03a}.savedot.saving i{background:#c9a03a;animation:sdp 1s infinite}.savedot.err i{background:#c0392b}.savedot.err{color:#8c2a20}@keyframes sdp{50%{opacity:.3}}body.lead .savedot{display:none}
 html.hq,html.hq body{height:100%;overflow:hidden}html.hq header{display:none}html.hq .app{height:100vh}html.hq #bShare,html.hq [data-act=ai]{display:none}#bSaveNow{display:none}html.hq #bSaveNow{display:inline-flex}
+
+/* library home: the front door of the studio */
+#home{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;font-family:Archivo,system-ui,sans-serif}
+#home .hw{max-width:1280px;margin:0 auto;padding:40px 40px 80px}
+#home .hh{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:26px}
+#home .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+#home h1{font-size:40px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+#home .sub{color:var(--mute);margin:8px 0 0;font-size:15px}
+#home .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+#home .search{flex:1;min-width:220px;max-width:420px;position:relative}
+#home .search input{width:100%;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:0 16px 0 40px;font:inherit;color:var(--ink)}
+#home .search svg{position:absolute;left:14px;top:12px;opacity:.5}
+#home .chip{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font:500 13px/1 inherit;color:var(--ink);cursor:pointer}
+#home .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#home select{width:auto;flex:none;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font:inherit;color:var(--ink)}
+#home .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px}
+#home .hc{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;text-align:left;padding:0;font:inherit;color:inherit}
+#home .hc:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(30,25,15,.12)}
+#home .hc:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#home .hph{margin:0;aspect-ratio:16/10;background:linear-gradient(135deg,#e8e3da,#d9d2c6);display:block;width:100%;object-fit:cover}
+#home .meta{padding:14px 16px 16px}
+#home .nm{font-weight:600;font-size:16px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home .ln{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-size:13px}
+#home .price{color:var(--ink);font-weight:600}
+#home .tag{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.9);color:#3b372f;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;letter-spacing:.02em}
+#home .more{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#3b372f;cursor:pointer;font-size:18px;line-height:1;opacity:0;transition:opacity .15s}
+#home .hc:hover .more,#home .more:focus-visible{opacity:1}
+#home .menu{position:absolute;top:46px;right:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px;z-index:3;min-width:150px}
+#home .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;font:inherit;color:var(--ink);cursor:pointer}
+#home .menu button:hover{background:var(--soft)}#home .menu .danger{color:#b3261e}
+#home .newc{border:1.5px dashed color-mix(in srgb,var(--ink) 25%,transparent);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:28px;gap:10px}
+#home .newc .plus{width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:28px;line-height:1}
+#home .newc b{font-size:16px}#home .newc span{color:var(--mute);font-size:13px;text-align:center}
+#home .cont{display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:14px;padding:12px 16px;margin-bottom:22px;cursor:pointer;border:0;width:100%;text-align:left;font:inherit;color:var(--ink)}
+#home .cont b{font-weight:600}#home .cont span{color:var(--mute);font-size:13px}#home .cont .go{margin-left:auto;font-weight:600;color:var(--acc)}
+#home .empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--mute)}
+#home .skel{aspect-ratio:16/13;border-radius:18px;background:linear-gradient(90deg,var(--panel),color-mix(in srgb,var(--panel) 70%,var(--line)),var(--panel));background-size:200% 100%;animation:hsk 1.3s infinite}
+@keyframes hsk{to{background-position:-200% 0}}
+#home .modal{position:fixed;inset:0;background:rgba(20,18,15,.45);display:grid;place-items:center;z-index:60;padding:20px}
+#home .mbox{background:var(--panel);border-radius:20px;padding:28px;width:min(520px,100%);box-shadow:0 30px 80px rgba(0,0,0,.25)}
+#home .mbox h2{margin:0 0 6px;font-size:22px}#home .mbox p{color:var(--mute);margin:0 0 18px;font-size:14px}
+#home .mbox input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);padding:0 14px;font:inherit;background:var(--bg);color:var(--ink);margin-bottom:16px}
+#home .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+#home .opt{display:block!important;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg);text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+#home .opt:hover{border-color:var(--acc)}#home .opt b{display:block;margin-bottom:4px}#home .opt span{font-size:13px;color:var(--mute)}
+#home .mx{margin-top:14px;text-align:right}#home .mx button{border:0;background:none;color:var(--mute);font:inherit;cursor:pointer}
+@media (max-width:640px){#home .hw{padding:24px 18px 60px}#home h1{font-size:30px}#home .opts{grid-template-columns:1fr}}
+body.lead #home{display:none!important}
 .projbar{display:flex;align-items:center;gap:6px;margin:0 0 10px;flex-wrap:wrap}.projbar button{flex:none}.projbar label{font-size:12px;color:#6b665e}.projbar select{flex:1;min-width:0}
 #histToast{position:absolute;left:50%;top:76px;transform:translateX(-50%);z-index:9;background:#2b2823;color:#fff;padding:6px 14px;border-radius:999px;font-size:13px;pointer-events:none}#histToast[hidden]{display:none}
 #hpop{position:absolute;z-index:6;will-change:transform;width:330px;max-height:calc(100% - 76px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #0004;padding:4px 12px 12px}
@@ -213,9 +261,11 @@ textarea{font:12px/1.4 ui-monospace,monospace;height:220px;margin-top:8px}
 <div class="app">
 <main>
   <div id="stage"><div class="load" id="load">Loading the 3D engine…</div></div>
+  <div id="home" role="dialog" aria-label="Design library" hidden></div>
   <button id="saveDot" class="savedot" title="Your design saves itself after every change. Click to save now." hidden><i></i><span>Saved</span></button>
   <div class="cmp" id="cmp" hidden><img id="cmpImg" alt="Reference photo"></div>
   <div class="bar">
+    <button id="bHome" title="Back to all designs">← Library</button>
     <button id="bHouse">Whole property</button>
     <button id="bWalk">Walk</button>
     <button id="bOrbit">Orbit room</button>
@@ -3133,9 +3183,50 @@ async function libImport(file){let j;try{j=JSON.parse(await file.text())}catch(e
       else{const a=loadLocalLib();doc.id='l'+Date.now()+n;a.unshift(doc);if(!saveLocalLib(a))throw new Error('space');libRows=a}n++}catch(e){bad++}}
   renderLib();libMsg(`Imported ${n} design${n===1?'':'s'}${skip?`, skipped ${skip} already here`:''}${bad?`, ${bad} couldn’t be imported`:''}.`,bad>0)}
 $('#lpane').addEventListener('change',e=>{if(e.target.id==='libImp'&&e.target.files[0]){libImport(e.target.files[0]);e.target.value=''}});
-let libMsgT='',libErr=false;function libMsg(t,err){libMsgT=t;libErr=!!err;const el=$('#libSt');if(el){el.textContent=t;el.classList.toggle('err',libErr)}}
+let libMsgT='',libErr=false;
+/* ---------- library home ---------- */
+var HOME={q:'',style:'all',sort:'recent',menu:null,open:!LEADKEY,newOpen:false};
+const homeEsc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function homeAgo(t){const d=new Date(t);if(isNaN(d))return'';const s=(Date.now()-d)/1000;if(s<90)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<86400*7){const n=Math.round(s/86400);return n+(n===1?' day ago':' days ago')}return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
+function homeShow(v){HOME.open=v;HOME.menu=null;const el=$('#home');if(!el)return;el.hidden=!v;if(v)renderHome()}
+function renderHome(){const el=$('#home');if(!el||el.hidden)return;const C=cat(),cur=(C.client&&C.client.currency)||'£';
+  const rows=libRows.filter(x=>x&&x.kind==='room');const styles=[...new Set(rows.map(x=>x.styleName).filter(Boolean))];if(HOME.style!=='all'&&!styles.includes(HOME.style))HOME.style='all';
+  let list=rows.filter(x=>HOME.style==='all'||x.styleName===HOME.style).filter(x=>{if(!HOME.q)return true;const q=HOME.q.toLowerCase();return[x.name,x.desc,x.styleName,x.projectName,x.room&&x.room.name,...(Array.isArray(x.tags)?x.tags:[])].some(v=>String(v||'').toLowerCase().includes(q))});
+  const tm=x=>+new Date(x.updatedAt||x.createdAt||0);list.sort(HOME.sort==='name'?(a,b)=>String(a.name).localeCompare(String(b.name)):HOME.sort==='price'?(a,b)=>(b.price||0)-(a.price||0):(a,b)=>tm(b)-tm(a));
+  const p=curProj(),lk=room()&&projLink(room()),hasWork=spec.rooms.some(r=>((spec.designs[r.id]||{}).items||[]).length)&&spec.property.name!==EXAMPLE.property.name;
+  const loading=!libLoaded&&libMode!=='local'&&!rows.length;
+  const card=x=>{const r=x.room||{};return`<div class="hc" role="button" tabindex="0" data-hopen="${homeEsc(x.id)}">${x.thumb&&/^data:image\//.test(x.thumb)?`<img class="hph" alt="" src="${x.thumb}">`:'<div class="hph"></div>'}${x.styleName?`<span class="tag">${homeEsc(x.styleName)}</span>`:''}
+    <button class="more" data-hmenu="${homeEsc(x.id)}" aria-label="More options for ${homeEsc(x.name)}">⋯</button>${HOME.menu===x.id?`<div class="menu"><button data-hopen="${homeEsc(x.id)}">Open</button><button data-hdup="${homeEsc(x.id)}">Duplicate</button>${canWrite?`<button class="danger" data-hdel="${homeEsc(x.id)}">${HOME.del===x.id?'Click again to delete':'Delete'}</button>`:''}</div>`:''}
+    <div class="meta"><p class="nm">${homeEsc(String(x.name||'Untitled').replace(/ design$/,''))}</p><div class="ln"><span>${r.w?`${(+r.w).toFixed(2)} × ${(+r.d).toFixed(2)} m`:''}${(x.items||[]).length?` · ${(x.items||[]).length+Object.values(x.partItems||{}).reduce((a,v)=>a+v.length,0)} pieces`:''}</span><span class="price">${x.price?cur+Math.round(x.price).toLocaleString():''}</span></div><div class="ln" style="margin-top:4px"><span>${homeEsc(x.projectName||'')}</span><span>${homeAgo(x.updatedAt||x.createdAt)}</span></div></div></div>`};
+  el.innerHTML=`<div class="hw"><div class="hh"><div><p class="eyebrow">${homeEsc(C.client&&C.client.name||'Design studio')}</p><h1>Your designs</h1><p class="sub">${rows.length?`${rows.length} saved room${rows.length>1?'s':''}. Open one to keep designing, or start something new.`:'Measured rooms and bespoke joinery, all in one place.'}</p></div></div>
+    ${hasWork&&!lk?`<button class="cont" data-hcont><span style="font-size:22px">↩</span><div><b>Continue “${homeEsc(p.name||'current project')}”</b><br><span>Unsaved work on this device</span></div><span class="go">Open →</span></button>`:''}
+    <div class="tools"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="hq" type="search" placeholder="Search designs, rooms, styles…" value="${homeEsc(HOME.q)}" aria-label="Search designs"></label>
+      <button class="chip" data-hstyle="all" aria-pressed="${HOME.style==='all'}">All</button>${styles.map(st=>`<button class="chip" data-hstyle="${homeEsc(st)}" aria-pressed="${HOME.style===st}">${homeEsc(st)}</button>`).join('')}
+      <select id="hsort" aria-label="Sort"><option value="recent"${HOME.sort==='recent'?' selected':''}>Most recent</option><option value="name"${HOME.sort==='name'?' selected':''}>Name</option><option value="price"${HOME.sort==='price'?' selected':''}>Price</option></select></div>
+    <div class="grid">${canWrite!==false?`<button class="hc newc" data-hnew><span class="plus">+</span><b>New design</b><span>Start from a floor plan and photos, or a blank room</span></button>`:''}
+      ${loading?'<div class="skel"></div><div class="skel"></div><div class="skel"></div>':list.map(card).join('')||(rows.length?'<p class="empty">No designs match that search.</p>':'')}</div></div>
+    ${HOME.newOpen?`<div class="modal" data-hmodal><div class="mbox" role="dialog" aria-label="New design"><h2>New design</h2><p>Give it a name, then choose how to start.</p><input id="hname" placeholder="e.g. Emma’s bedroom" maxlength="80"><div class="opts"><button class="opt" data-hstart="plan"><b>From plan & photos</b><span>Upload a floor plan or room photos and measure the room.</span></button><button class="opt" data-hstart="blank"><b>Blank room</b><span>Start with a simple 4 × 3.5 m room and adjust it.</span></button></div><div class="mx"><button data-hclose>Cancel</button></div></div></div>`:''}`;
+  if(HOME.newOpen)setTimeout(()=>{const i=$('#hname');i&&i.focus()},0)}
+function homeOpen(id){const x=libRows.find(r=>r.id===id);if(!x)return;homeShow(false);libOpenRoom(x)}
+$('#home').addEventListener('click',async e=>{const t=e.target;
+  const m=t.closest('[data-hmenu]');if(m){e.stopPropagation();HOME.menu=HOME.menu===m.dataset.hmenu?null:m.dataset.hmenu;HOME.del=null;renderHome();return}
+  const dl=t.closest('[data-hdel]');if(dl){e.stopPropagation();const id=dl.dataset.hdel;if(HOME.del!==id){HOME.del=id;renderHome();return}HOME.del=null;HOME.menu=null;await libDelete(libRows.find(r=>r.id===id));renderHome();return}
+  const du=t.closest('[data-hdup]');if(du){e.stopPropagation();const x=libRows.find(r=>r.id===du.dataset.hdup);HOME.menu=null;if(x){const d=Object.assign({},x,{name:String(x.name||'Design').replace(/ design$/,'')+' (copy)',createdAt:new Date().toISOString(),updatedAt:null});await libImport(new File([JSON.stringify({designs:[d]})],'copy.json'))}renderHome();return}
+  const o=t.closest('[data-hopen]');if(o){homeOpen(o.dataset.hopen);return}
+  if(t.closest('[data-hcont]')){homeShow(false);return}
+  if(t.closest('[data-hnew]')){HOME.newOpen=true;renderHome();return}
+  if(t.closest('[data-hclose]')||t.matches('[data-hmodal]')){HOME.newOpen=false;renderHome();return}
+  const st=t.closest('[data-hstart]');if(st){const nm=($('#hname').value||'').trim()||'New design';HOME.newOpen=false;homeShow(false);
+    newProject(nm,{property:{name:nm},rooms:[{id:'room1',name:nm,type:'bedroom',x:0,z:0,w:4,d:3.5,h:2.4}],designs:{}});if(st.dataset.hstart==='plan')showTab('survey');else showTab('design');return}
+  const sy=t.closest('[data-hstyle]');if(sy){HOME.style=sy.dataset.hstyle;renderHome();return}
+  if(HOME.menu){HOME.menu=null;renderHome()}});
+$('#home').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.hc[data-hopen]')){e.preventDefault();homeOpen(e.target.dataset.hopen)}if(e.key==='Escape'&&HOME.newOpen){HOME.newOpen=false;renderHome()}if(e.key==='Enter'&&e.target.id==='hname'){const b=$('[data-hstart=blank]');b&&b.click()}});
+$('#home').addEventListener('input',e=>{if(e.target.id==='hq'){HOME.q=e.target.value;const pos=e.target.selectionStart;renderHome();const q=$('#hq');q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}}});
+$('#home').addEventListener('change',e=>{if(e.target.id==='hsort'){HOME.sort=e.target.value;renderHome()}});
+$('#bHome').onclick=()=>{autoRun(true);homeShow(true)};
+function libMsg(t,err){libMsgT=t;libErr=!!err;const el=$('#libSt');if(el){el.textContent=t;el.classList.toggle('err',libErr)}}
 let libConfirm=null;
-function renderLib(){const el=$('#lpane');if(!el)return;const C=cat(),c=selItem(),r=room();
+function renderLib(){renderHome();const el=$('#lpane');if(!el)return;const C=cat(),c=selItem(),r=room();
   const rows=libRows.filter(x=>x&&typeof x==='object').filter(x=>!libMine||x.clientId===C.id).filter(x=>{if(!libQ)return true;const q=libQ.toLowerCase();return[x.name,x.desc,x.styleName,x.projectName,...(Array.isArray(x.tags)?x.tags:[])].some(v=>String(v||'').toLowerCase().includes(q))});
   el.innerHTML=`<h2>Design library</h2><div class="libio" style="display:flex;gap:6px;margin:0 0 8px">${libRows.length&&libMode!=='hq'?'<button data-lib="export">Export all designs</button>':''}${canWrite?'<button data-lib="import">Import designs…</button>':''}<input type="file" id="libImp" accept=".json,application/json" hidden></div><p class="note" style="margin:0 0 10px">${libMode==='hq'?'Saved to your business’s private workspace in Huxley HQ.':libMode==='shared'?'Shared with everyone who can open this studio; people with edit access can add designs.':libMode==='local'?'Saved in this browser only. Open the studio in Claude to share the library with your team.':'Connecting to the library…'}</p>
   ${canWrite?`<div class="libsave"><input id="libName" placeholder="Name, e.g. Coastal sibling bunks" maxlength="80"><input id="libTags" placeholder="Tags, comma separated (bunks, coastal, 4 m)">
@@ -3477,6 +3568,7 @@ function peWire(){const svg=$('#peSvg');
 $('#bPlanEd').onclick=openPlanEd;
 
 resize();build();syncJson();showTab('design');loop();
+if(HOME.open)homeShow(true);
 }
 </script>
 </body>
