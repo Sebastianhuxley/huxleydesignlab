@@ -379,6 +379,12 @@ html.hx #wpop .pe-ck,html.hx #wpop .pe-f{color:var(--ink)}html.hx #wpop .pe-f{co
 #home .nbox .nfoot{display:flex;justify-content:flex-end;margin-top:18px;background:none}#home .nbox .ncan{background:none!important;border:0;color:#5f6b68;font:inherit;cursor:pointer;min-height:0;height:auto;padding:6px 4px}
 @media(max-width:720px){#home .nbox .ntg{grid-template-columns:repeat(2,1fr)}}
 #home .nbox .ntpl,#home .nbox section,#home .nbox .ntg{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+#readyPanel{position:absolute;left:16px;top:96px;z-index:8;width:min(330px,calc(100% - 32px));max-height:calc(100% - 140px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#readyPanel[hidden]{display:none}#readyPanel .rp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}#readyPanel .rp-h b{font-size:17px}#readyPanel .rp-h button{background:none;border:0;color:var(--mute);font-size:22px;min-height:0;height:auto;padding:0 4px;cursor:pointer}
+#readyPanel .rp-empty{display:flex!important;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border-radius:14px;padding:12px 14px;margin-bottom:10px;height:auto;min-height:0}#readyPanel .rp-empty small,#readyPanel .rp-c small{color:var(--mute);font-size:12px;line-height:1.3}
+#readyPanel .rp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#readyPanel .rp-c{display:flex!important;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border-radius:14px;padding:8px 8px 10px;height:auto;min-height:0}
+#readyPanel .rp-c .lpic{height:64px;margin-bottom:6px;background:#e6e1d8}#readyPanel button[aria-pressed=true]{border-color:#88d1ab;background:#88d1ab1f}
+#readyPanel .rp-f{display:flex;justify-content:flex-end;margin-top:12px}
 </style>
 </head>
 <body>
@@ -722,7 +728,7 @@ function thumbRender(it,S){const sc=new THREE.Scene(),g=new THREE.Group();sc.add
   finally{renderer.setRenderTarget(prev);renderer.setClearColor(pc,pa);renderer.shadowMap.enabled=ps;sc.traverse(n=>{if(n.geometry)n.geometry.dispose()})}return url}
 function thumbFor(e){const r=room();if(!r)return null;const d=design(r),S=styleOf(d.style),k=e.id+'|'+(d.style||'')+'|'+(S.paint||'')+'|'+(S.door||'');if(THC.has(k))return THC.get(k);THQ=THQ.filter(q=>q[0]!==k);THQ.unshift([k,e]);if(!THBUSY){THBUSY=true;setTimeout(thumbPump,30)}return null}
 function thumbPump(){const job=THQ.shift();if(!job){THBUSY=false;return}const[k,e]=job;if(!THC.has(k)){let url=null;try{const r=room(),d=design(r),S=styleOf(d.style),it=thumbItem(e,r);if(it)url=thumbRender(it,S)}catch(err){console.warn('thumb',e.id,err)}THC.set(k,url);
-    if(url)document.querySelectorAll('.lcard[data-lib="'+CSS.escape(e.id)+'"] .lpic').forEach(p=>{p.innerHTML=`<img src="${url}" alt="">`;p.classList.add('lph')})}setTimeout(thumbPump,16)}
+    if(url)document.querySelectorAll('.lcard[data-lib="'+CSS.escape(e.id)+'"] .lpic, .rp-c .lpic[data-lib="'+CSS.escape(e.id)+'"]').forEach(p=>{p.innerHTML=`<img src="${url}" alt="">`;p.classList.add('lph')})}setTimeout(thumbPump,16)}
 function box(g,w,h,d,x,y,z,m,cast=true){const me=new THREE.Mesh(RBOXR&&Math.min(w,h,d)>RBOXR*2.6?rboxGeo(w,h,d,RBOXR):new THREE.BoxGeometry(Math.max(w,0.001),Math.max(h,0.001),Math.max(d,0.001)),m);me.position.set(x,y,z);me.castShadow=cast;me.receiveShadow=true;g.add(me);return me}
 
 /* procedural textures */
@@ -1754,7 +1760,7 @@ function design(r){let d=spec.designs[r.id];if(!d||typeof d!=='object'){d=spec.d
 const LEDK=['shelves','stairs','bed','plinth'],LEDT={warm:'#ffb866',neutral:'#fff0d2',cool:'#e2eeff'},LEDN={shelves:'Under every shelf',stairs:'Under each stair tread',bed:'Under the top bunk / bed',plinth:'Plinth floor wash'};
 function sanLED(l){if(!l||typeof l!=='object')return null;const o={};let any=false;LEDK.forEach(k=>{o[k]=!!l[k];any=any||o[k]});o.tone=LEDT[l.tone]?l.tone:(/^#[0-9a-f]{6}$/i.test(l.tone||'')?l.tone.toLowerCase():'warm');o.level=[0.5,1,1.5].includes(+l.level)?+l.level:1;return any?o:null}
 function fixItem(it,r){const o=fixItem0(it,r);if(o&&it){for(const k of ['plinth','interior','carry','layout'])if(it[k]!=null)o[k]=clone(it[k]);if(o.zones&&Array.isArray(it.zones)){const src=it.zones.filter(z=>z&&ZT[z.t]&&!ZT[z.t].under);o.zones.forEach((z,i)=>{const q=src[i];if(q&&q.t===z.t&&q.o&&q.o.layout)z.o.layout=clone(q.o.layout)})}}return o}
-function fixItem0(it,r){const c=cat().items[it&&it.type];if(!c)return null;const s=SIDES.includes(it.wall)?it.wall:'N',L=wallLen(r,s);
+function fixItem0(it,r){const c=cat().items[it&&it.type]||(it&&MASTER[it.type]);if(!c)return null;const s=SIDES.includes(it.wall)?it.wall:'N',L=wallLen(r,s);
   if(it.type==='joinery'){let zs=(Array.isArray(it.zones)?it.zones:[]).map(normZone).filter(Boolean);if(!zs.length)zs=[zdef('shelves')];const o={type:'joinery',wall:s,zones:zs,opts:{},colour:it.colour?hex(it.colour,null):null,bedding:hex(it.bedding,'#8fa9c4'),elev:0};
     const src=it.opts||it.options||{};for(const k in c.opts)o.opts[k]=src[k]==null?k==='cornice':!!src[k];
     o.guard=['style','spindles','openings','cutouts','solid'].includes(it.guard)?it.guard:'style';o.motif=['style','stars_m','rockets','hearts','clouds','circles'].includes(it.motif)?it.motif:(it.motif==='stars'?'stars_m':'style');
@@ -3824,6 +3830,47 @@ function tplThumb(t){const SAVE={spec,house,roofBits,pendBits,roofPlanes,wins,sk
   return url}
 function tplPic(t){if(TPLTH.has(t.id)){const u=TPLTH.get(t.id);return u?`<img src="${u}" alt="">`:tplIcon(t)}if(!TPLQ.includes(t.id))TPLQ.push(t.id);if(!TPLBUSY){TPLBUSY=true;setTimeout(tplPump,60)}return tplIcon(t)}
 function tplPump(){const id=TPLQ.shift();if(!id){TPLBUSY=false;return}if(!TPLTH.has(id)){const u=tplThumb(TPLX[id]);TPLTH.set(id,u);const el=document.querySelector('.ntc[data-htpl="'+id+'"] .ntp');if(el&&u)el.innerHTML=`<img src="${u}" alt="">`}setTimeout(tplPump,20)}
+/* ---------- ready designs: laid out to suit the room's shape, tried live in 3D ---------- */
+const READY=[
+  {id:'kids',name:"Child's bedroom",sub:'raised bed, desk below, wardrobe',hero:'sec:loft',proj:'kidsroom'},
+  {id:'bunk',name:'Bunk room',sub:'built-in bunks with stairs',hero:'sec:bunk',proj:'bunkroom'},
+  {id:'bedroom',name:'Bedroom',sub:'wardrobes, shelves, desk',hero:'furn:wardrobe',quick:['wardrobe','wardrobe','shelving','desk']},
+  {id:'dressing',name:'Dressing room',sub:'wardrobes and a dressing table',hero:'sec:wardrobe',proj:'dressing'},
+  {id:'kitchen',plan:'kitchen',name:'Kitchen',sub:'base units, wall cupboards, larder',hero:'furn:cabinet',quick:['tall','cabinet','cabinet','cabinet','wallUnit','wallUnit']},
+  {id:'utility',plan:'utility',name:'Utility & boot room',sub:'bench, base units, tall cupboard',hero:'furn:bench',quick:['bench','tall','cabinet','wallUnit']},
+  {id:'study',name:'Study',sub:'desk, bookcases, tall cupboard',hero:'furn:desk',quick:['desk','shelving','shelving','tall']},
+  {id:'play',name:'Playroom',sub:'den with a raised play deck',hero:'sec:shop',proj:'playroom'},
+  {id:'library',name:'Reading nook',sub:'window seat between bookcases',hero:'sec:nook',proj:'nook'}];
+var READYSEL=null;
+function rdySegs(r,s,upper){const L=wallLen(r,s);let segs=[[0.02,L-0.02]];
+  openingsFor(r,s).forEach(o=>{if(!upper&&o.kind==='window'&&(o.sill||0)>=0.88)return;const lo=o.offset-o.width/2-(upper?0.05:0.08),hi=o.offset+o.width/2+(upper?0.05:0.08);
+    segs=segs.flatMap(([a,b])=>hi<=a||lo>=b?[[a,b]]:[[a,lo],[hi,b]].filter(([p,q])=>q-p>0.05))});return segs.sort((p,q)=>(q[1]-q[0])-(p[1]-p[0]))}
+function rdyRun(r,placed,type,s,a,b,extra,min){min=min||0.3;const ok=it=>it&&Math.abs(it.width-(it._w))<0.03&&!issues(r,[...placed,it],placed.length).length;
+  for(let t=0;b-a-t>=min-1e-6;t=Math.round((t+0.05)*100)/100){for(const[l,h]of[[0,t],[t,0],[t/2,t/2]]){const w=b-a-l-h;if(w<min-1e-6)continue;const it=fixItem(Object.assign({type,wall:s,offset:a+l+w/2,width:w},clone(extra||{})),r);if(it){it._w=w;if(ok(it)){delete it._w;placed.push(it);return it}}}}return null}
+function rdyUppers(r,placed,s,a,b){rdySegs(r,s,true).forEach(([p,q])=>{const lo=Math.max(a,p),hi=Math.min(b,q);if(hi-lo>=0.4)rdyRun(r,placed,'wallUnit',s,lo,hi,{},0.4)})}
+function readyKitchen(r,kind){const P=[0,1].map(e=>readyKitchen1(r,kind,e)),sc=p=>p.filter(i=>i.type!=='wallUnit').reduce((t,i)=>t+i.width,0);return sc(P[1])>sc(P[0])+0.05?P[1]:P[0]}
+function readyKitchen1(r,kind,end){const placed=[],sides=SIDES.slice().sort((p,q)=>Math.max(0,...rdySegs(r,q).map(g=>g[1]-g[0]))-Math.max(0,...rdySegs(r,p).map(g=>g[1]-g[0])));
+  const s0=sides[0],g=rdySegs(r,s0)[0];if(!g)return placed;let[a,b]=g;
+  if(b-a>=2.0){const t=end?rdyRun(r,placed,'tall',s0,a,a+0.6,{},0.45):rdyRun(r,placed,'tall',s0,b-0.6,b,{},0.45);if(t){if(end)a=t.offset+t.width/2;else b=t.offset-t.width/2}}
+  if(kind==='utility'&&b-a>=2.2){const be=end?rdyRun(r,placed,'bench',s0,b-1.2,b,{opts:{cubbies:true,cushion:true}},0.8):rdyRun(r,placed,'bench',s0,a,a+1.2,{opts:{cubbies:true,cushion:true}},0.8);if(be){if(end)b=be.offset-be.width/2;else a=be.offset+be.width/2}}
+  const run=rdyRun(r,placed,'cabinet',s0,a,b,{opts:{drawers:true}},0.4);if(run)rdyUppers(r,placed,s0,run.offset-run.width/2,run.offset+run.width/2);
+  if(kind==='kitchen'){for(const s of sides.slice(1)){if(s===OPP[s0])continue;const h=rdySegs(r,s)[0];if(!h||h[1]-h[0]<1.2)continue;const c=rdyRun(r,placed,'cabinet',s,h[0],h[1],{},1.0);if(c){rdyUppers(r,placed,s,c.offset-c.width/2,c.offset+c.width/2);break}}}
+  return placed}
+function readyApply(r,R){const d=design(r),C=cat();d.items=[];
+  const P=R.proj&&C.projects.find(p=>p.id===R.proj);if(P){d.project=P.id;if(P.compose&&C.items.joinery&&!C.items.joinery.off){const it=composeJoinery(r,P,styleOf(d.style));if(it)d.items=[it]}else{const placed=[];(P.quick||P.items).filter(k=>C.items[k]&&!C.items[k].off).forEach(k=>{const it=autoPlace(r,k,placed,{});if(it)placed.push(it)});d.items=placed}}
+  else{(R.quick||[]).forEach(k=>{if(!C.items[k]&&MASTER[k]){C.items[k]=clone(MASTER[k]);saveCats()}});const placed=R.plan?readyKitchen(r,R.plan):[];if(!R.plan)(R.quick||[]).filter(k=>C.items[k]&&!C.items[k].off).forEach(k=>{const it=autoPlace(r,k,placed,k==='cabinet'?{opts:{drawers:true}}:k==='bench'?{opts:{cubbies:true,cushion:true}}:{});if(it)placed.push(it)});d.items=placed}
+  sel=null;save();buildDesign();renderDesign();renderQuote();return d.items.length}
+function readyOpen(){let el=$('#readyPanel');if(!el){el=document.createElement('div');el.id='readyPanel';$('main').appendChild(el);
+    el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=room();if(!r)return;
+      if(b.dataset.rdy){const R=READY.find(x=>x.id===b.dataset.rdy);const n=readyApply(r,R);READYSEL=R.id;readyRender(n?'':'There isn’t a clear wall for that here. Try another, or adjust the room in Survey.');return}
+      if(b.dataset.rdyx==='empty'){design(r).items=[];READYSEL='empty';save();buildDesign();renderDesign();renderQuote();readyRender();return}
+      if(b.dataset.rdyx==='done'){el.hidden=true;READYSEL=null}})}
+  READYSEL=null;readyRender();el.hidden=false}
+function readyRender(msg){const el=$('#readyPanel');if(!el)return;const C=cat(),ok=R=>R.proj?!!C.projects.find(p=>p.id===R.proj):(R.quick||[]).some(k=>(C.items[k]&&!C.items[k].off)||(!C.items[k]&&MASTER[k]));
+  el.innerHTML=`<div class="rp-h"><b>How would you like to start?</b><button data-rdyx="done" aria-label="Close">×</button></div><p class="note" style="margin:0 0 10px">Pick a ready design and it’s laid out to fit this room. Try as many as you like.</p>
+  <button class="rp-empty" data-rdyx="empty" aria-pressed="${READYSEL==='empty'}"><b>Start from fresh</b><small>An empty room to design yourself</small></button>
+  <div class="rp-grid">${READY.filter(ok).map(R=>{const tu=thumbFor({id:R.hero,kind:R.hero.split(':')[0],key:R.hero.split(':')[1]});return`<button class="rp-c" data-rdy="${R.id}" aria-pressed="${READYSEL===R.id}"><span class="lpic${tu?' lph':''}" data-lib="${R.hero}">${tu?`<img src="${tu}" alt="">`:''}</span><b>${R.name}</b><small>${R.sub}</small></button>`}).join('')}</div>
+  ${msg?`<p class="note" style="color:#f0a39a">${msg}</p>`:''}<div class="rp-f"><button class="pri" data-rdyx="done">${READYSEL&&READYSEL!=='empty'?'Keep this design':'Done'}</button></div>`}
 function homeOpen(id){const x=libRows.find(r=>r.id===id);if(!x)return;homeShow(false);libOpenRoom(x)}
 $('#home').addEventListener('click',async e=>{const t=e.target;
   const m=t.closest('[data-hmenu]');if(m){e.stopPropagation();HOME.menu=HOME.menu===m.dataset.hmenu?null:m.dataset.hmenu;HOME.del=null;renderHome();return}
@@ -3834,7 +3881,7 @@ $('#home').addEventListener('click',async e=>{const t=e.target;
   if(t.closest('[data-hcont]')){homeShow(false);return}
   if(t.closest('[data-hnew]')){HOME.newOpen=true;renderHome();return}
   if(t.closest('[data-hclose]')||t.matches('[data-hmodal]')){HOME.newOpen=false;renderHome();return}
-  const tp=t.closest('[data-htpl]');if(tp){const T=TPLX[tp.dataset.htpl];if(!T)return;const nm=($('#hname').value||'').trim()||T.name+' room';HOME.newOpen=false;homeShow(false);newProject(nm,{property:{name:nm},rooms:tplRooms(T,nm),designs:{}});showTab('design');return}
+  const tp=t.closest('[data-htpl]');if(tp){const T=TPLX[tp.dataset.htpl];if(!T)return;const nm=($('#hname').value||'').trim()||T.name+' room';HOME.newOpen=false;homeShow(false);newProject(nm,{property:{name:nm},rooms:tplRooms(T,nm),designs:{}});showTab('design');setTimeout(readyOpen,300);return}
   const st=t.closest('[data-hstart]');if(st){const nm=($('#hname').value||'').trim()||'New design';HOME.newOpen=false;homeShow(false);
     newProject(nm,{property:{name:nm},rooms:[{id:'room1',name:nm,type:'bedroom',x:0,z:0,w:4,d:3.5,h:2.4}],designs:{}});if(st.dataset.hstart==='plan')showTab('survey');else showTab('design');return}
   const sy=t.closest('[data-hstyle]');if(sy){HOME.style=sy.dataset.hstyle;renderHome();return}
