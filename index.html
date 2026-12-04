@@ -443,7 +443,6 @@ html.hx #wpop .pe-ck,html.hx #wpop .pe-f{color:var(--ink)}html.hx #wpop .pe-f{co
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/MaskPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/math/SimplexNoise.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SSAOShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/BokehShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/BokehPass.js"></script>
@@ -664,11 +663,11 @@ function mat(h,o={}){const k=h+JSON.stringify(o);if(!mcache.has(k)){const m=new 
 /* ---------- realism pack ---------- */
 var ENVRT=null,RBOXR=null,LASTHG=null;
 /* 1. image-based light from a photographed interior: decoded, scaled and written into the existing reflection map so every material picks it up */
-function loadHDRI(){if(!THREE.RGBELoader||!ENVRT)return;try{new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load('env/room.hdr',tex=>{try{const pm=new THREE.PMREMGenerator(renderer),rt=pm.fromEquirectangular(tex);tex.dispose();pm.dispose();
+function loadHDRI(){if(!ENVRT)return;try{const img=new Image();img.onerror=()=>console.warn('hdri missing');img.onload=()=>{const tex=new THREE.Texture(img);tex.encoding=THREE.RGBEEncoding;tex.minFilter=tex.magFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.premultiplyAlpha=false;tex.flipY=true;tex.mapping=THREE.EquirectangularReflectionMapping;tex.needsUpdate=true;(t=>{try{const pm=new THREE.PMREMGenerator(renderer),rt=pm.fromEquirectangular(tex);tex.dispose();pm.dispose();
   const src=rt.texture;src.minFilter=src.magFilter=THREE.NearestFilter;src.needsUpdate=true;
   const q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:src},k:{value:0.75}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:'uniform sampler2D t;uniform float k;varying vec2 vUv;void main(){vec4 e=texture2D(t,vUv);vec3 c=e.rgb*exp2(e.a*255.0-128.0)*k;float m=max(max(c.r,c.g),max(c.b,1e-6));float ex=clamp(ceil(log2(m)),-128.0,127.0);gl_FragColor=vec4(c/exp2(ex),(ex+128.0)/255.0);}',depthTest:false,depthWrite:false,toneMapped:false}));
-  const sc=new THREE.Scene();sc.add(q);const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),prev=renderer.getRenderTarget(),tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(ENVRT);renderer.render(sc,cam);renderer.setRenderTarget(prev);renderer.toneMapping=tm;rt.dispose();q.geometry.dispose();q.material.dispose()}catch(e){console.warn('hdri',e)}})}catch(e){console.warn('hdri',e)}}
+  const sc=new THREE.Scene();sc.add(q);const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),prev=renderer.getRenderTarget(),tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(ENVRT);renderer.render(sc,cam);renderer.setRenderTarget(prev);renderer.toneMapping=tm;rt.dispose();q.geometry.dispose();q.material.dispose()}catch(e){console.warn('hdri',e)}})(tex)};img.src='env/room-rgbe.png'}catch(e){console.warn('hdri',e)}}
 /* 2. rounded boxes: a 3×3×3 box with its edge rows pulled onto a small radius, normals bent so the arris catches light */
 const RBC=new Map();function rboxGeo(w,h,d,r){const k=[w,h,d,r].map(v=>Math.round(v*2000)).join(',');if(RBC.has(k))return RBC.get(k);const g=new THREE.BoxGeometry(w,h,d,3,3,3),P=g.attributes.position,N=g.attributes.normal,hw=[w/2,h/2,d/2],c=new THREE.Vector3(),p=new THREE.Vector3();
   for(let i=0;i<P.count;i++){p.fromBufferAttribute(P,i);const a=[p.x,p.y,p.z];for(let j=0;j<3;j++){if(Math.abs(Math.abs(a[j])-hw[j])>1e-6)a[j]=Math.sign(a[j])*(hw[j]-r)}p.set(...a);c.set(...a.map((v,j)=>Math.max(-(hw[j]-r),Math.min(hw[j]-r,v))));const n=p.clone().sub(c);if(n.lengthSq()>1e-12){n.normalize();P.setXYZ(i,c.x+n.x*r,c.y+n.y*r,c.z+n.z*r);N.setXYZ(i,n.x,n.y,n.z)}else P.setXYZ(i,...a)}
