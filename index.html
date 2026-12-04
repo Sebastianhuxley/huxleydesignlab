@@ -1209,7 +1209,9 @@ function roofVis(){const r=room(),orb=view.mode==='orbit',above=r&&camera.positi
   const c=camera.position,inside=groupRooms(r).some(q=>c.x>q.x+0.05&&c.x<q.x+q.w-0.05&&c.z>q.z+0.05&&c.z<q.z+q.d-0.05&&c.y<q.h);skies.forEach(k=>{k.visible=view.mode==='walk'||(view.mode!=='house'&&inside&&inView(k.userData.room))})}
 /* hide the walls between the camera and the room; a little hysteresis stops walls flickering on and off as the view swings past them */
 function cutVis(w,dd){const was=w.g.visible;return was?dd<0.35:dd<-0.05}
-function cutaway(){const c=camera.position;wallGroups.forEach(w=>{if(inView(w.room))w.g.visible=cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});try{CAPS.forEach(o=>{if(!SV.hid.includes(o))o.visible=!o.userData.nbG.visible})}catch(e){}panelBits.forEach(w=>{w.g.visible=view.mode==='walk'||!inView(w.room)||cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});const r=room();if(r){const below=c.y<r.h-0.05;ceilings.forEach(ce=>ce.visible=below&&ce.parent&&inView(ce.parent.userData.room))}}
+function cutaway(){const c=camera.position;wallGroups.forEach(w=>{if(inView(w.room))w.g.visible=cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});try{CAPS.forEach(o=>{if(!SV.hid.includes(o))o.visible=!o.userData.nbG.visible})}catch(e){}
+  /* the painted view behind each window only makes sense looking out from inside the room; from outside it floated in mid-air */
+  try{skies.forEach(sk=>{if(SV.hid.includes(sk))return;const r0=spec.rooms.find(q=>q.id===sk.userData.room);if(!r0)return;sk.visible=groupRooms(r0).some(q=>c.x>q.x-0.05&&c.x<q.x+q.w+0.05&&c.z>q.z-0.05&&c.z<q.z+q.d+0.05&&c.y<q.h+0.3)})}catch(e){}panelBits.forEach(w=>{w.g.visible=view.mode==='walk'||!inView(w.room)||cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});const r=room();if(r){const below=c.y<r.h-0.05;ceilings.forEach(ce=>ce.visible=below&&ce.parent&&inView(ce.parent.userData.room))}}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fxSize()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 let last=performance.now();
@@ -1777,7 +1779,7 @@ function design(r){let d=spec.designs[r.id];if(!d||typeof d!=='object'){d=spec.d
   if(!Array.isArray(d.items))d.items=[];return d}
 const LEDK=['shelves','stairs','bed','plinth'],LEDT={warm:'#ffb866',neutral:'#fff0d2',cool:'#e2eeff'},LEDN={shelves:'Under every shelf',stairs:'Under each stair tread',bed:'Under the top bunk / bed',plinth:'Plinth floor wash'};
 function sanLED(l){if(!l||typeof l!=='object')return null;const o={};let any=false;LEDK.forEach(k=>{o[k]=!!l[k];any=any||o[k]});o.tone=LEDT[l.tone]?l.tone:(/^#[0-9a-f]{6}$/i.test(l.tone||'')?l.tone.toLowerCase():'warm');o.level=[0.5,1,1.5].includes(+l.level)?+l.level:1;return any?o:null}
-function fixItem(it,r){const o=fixItem0(it,r);if(o&&it){for(const k of ['plinth','interior','carry','layout'])if(it[k]!=null)o[k]=clone(it[k]);if(o.zones&&Array.isArray(it.zones)){const src=it.zones.filter(z=>z&&ZT[z.t]&&!ZT[z.t].under);o.zones.forEach((z,i)=>{const q=src[i];if(q&&q.t===z.t&&q.o&&q.o.layout)z.o.layout=clone(q.o.layout)})}}return o}
+function fixItem(it,r){const o=fixItem0(it,r);if(o&&it){for(const k of ['plinth','interior','carry','layout','wt','cush'])if(it[k]!=null)o[k]=clone(it[k]);if(o.zones&&Array.isArray(it.zones)){const src=it.zones.filter(z=>z&&ZT[z.t]&&!ZT[z.t].under);o.zones.forEach((z,i)=>{const q=src[i];if(q&&q.t===z.t&&q.o&&q.o.layout)z.o.layout=clone(q.o.layout)})}}return o}
 function fixItem0(it,r){const c=cat().items[it&&it.type]||(it&&MASTER[it.type]);if(!c)return null;const s=SIDES.includes(it.wall)?it.wall:'N',L=wallLen(r,s);
   if(it.type==='joinery'){let zs=(Array.isArray(it.zones)?it.zones:[]).map(normZone).filter(Boolean);if(!zs.length)zs=[zdef('shelves')];const o={type:'joinery',wall:s,zones:zs,opts:{},colour:it.colour?hex(it.colour,null):null,bedding:hex(it.bedding,'#8fa9c4'),elev:0};
     const src=it.opts||it.options||{};for(const k in c.opts)o.opts[k]=src[k]==null?k==='cornice':!!src[k];
@@ -2239,7 +2241,7 @@ const GEN={
     if(S.door==='beadboard')for(let x=-W/2+0.075;x<W/2-0.04;x+=0.075)box(g,0.004,H-sh-0.03,0.002,x,sh+(H-sh)/2,0.019,M.groove,false);
     [-1,1].forEach(s=>box(g,0.025,H-sh,0.3,s*(W/2-0.0125),sh+(H-sh)/2,0.15,M.paint));box(g,W,0.025,0.3,0,H-0.0125,0.15,M.paint);
     [1.55,...(it.opts.lowhooks?[1.15]:[])].forEach((hy,row)=>{for(let x=-W/2+0.16+row*0.11;x<W/2-0.1;x+=0.22){const pg=new THREE.Mesh(new THREE.CylinderGeometry(0.009,0.009,0.08,10),M.hw);pg.rotation.x=Math.PI/2;pg.position.set(x,Math.min(hy,H-0.15),0.058);g.add(pg);const kn=new THREE.Mesh(new THREE.SphereGeometry(0.014,12,8),M.hw);kn.position.set(x,Math.min(hy,H-0.15),0.098);g.add(kn)}})
-    if(it.opts.cushion)box(g,W-0.06,0.06,D-0.06,0,sh+0.03,D/2,M.bedding)},
+    if(it.opts.cushion){const o=cushOf(it,HC&&HC.d);seatCushion(g,W-0.06,D-0.06,0,sh,D/2,Object.assign({},o,{back:'none'}))}},
   bunkbed(g,it,S,M){const L=it.width,D=it.depth,H=it.height,st=!!it.opts.stairs,R=!!it.opts.ladderRight;
     const bedL=st?Math.min(L-0.48,2.05):L,bx0=st&&!R?L/2-bedL:-L/2,bx1=bx0+bedL,cx=(bx0+bx1)/2,fm=S.metal?M.metal:M.paint,p=S.metal?0.045:0.07,iw=bedL-2*p,yb2=H-0.45,head=R?-1:1;
     [[bx0+p/2,p/2],[bx0+p/2,D-p/2],[bx1-p/2,p/2],[bx1-p/2,D-p/2]].forEach(([x,z])=>box(g,p,H,p,x,H/2,z,fm));
@@ -2262,7 +2264,7 @@ GEN.windowSeat=function(g,it,S,M){const W=it.width,D=it.depth,bk=it.opts.bookcas
   box(g,sw-0.02,0.1,D-0.08,0,0.05,(D-0.08)/2,M.dark);box(g,sw,sh-0.14,D-0.02,0,0.1+(sh-0.14)/2,(D-0.02)/2,M.carcass);box(g,sw+0.02,0.04,D+0.01,0,sh-0.02,(D+0.01)/2,M.timber);
   if(it.opts.drawers){const n=Math.max(1,Math.round(sw/0.6)),bw=sw/n;for(let i=0;i<n;i++){const x0=-sw/2+i*bw,f=front(g,x0,x0+bw,0.1,sh-0.045,D-0.02,S,M);handle(g,x0+bw/2,sh-0.11,f,S,M,false)}}
   else front(g,-sw/2,sw/2,0.1,sh-0.045,D-0.02,S,M);
-  if(it.opts.cushions){box(g,sw-0.04,0.08,D-0.04,0,sh+0.04,D/2,M.bedding);[-1,0,1].forEach(k=>{if(k===0&&sw<1.5)return;const c=box(g,0.38,0.34,0.11,k*sw*0.3,sh+0.23,0.09,k?M.pillow:M.bedding);c.rotation.x=-0.22})}
+  if(it.opts.cushions){const o=cushOf(Object.assign({},it,{cush:Object.assign({col:it.cush&&it.cush.col||null},it.cush)}),HC&&HC.d),top=seatCushion(g,sw-0.02,D-0.04,0,sh,D/2,o);backCushions(g,sw-0.02,0,top,0.0,o,1.0)}
   if(bk)[-1,1].forEach(sd=>{const sg=new THREE.Group();sg.position.x=sd*(W/2-tw/2);g.add(sg);GEN.shelving(sg,{width:tw,depth:Math.min(D,0.38),height:it.height,opts:{cupboards:true}},S,M)})};
 GEN.houseBed=function(g,it,S,M){const L=it.width,D=it.depth,H=it.height,p=0.07,fm=S.metal?M.metal:M.paint,eh=Math.max(1.15,H-D*0.5),rise=H-eh,run=D/2,len=Math.hypot(rise,run)+0.05,a=Math.atan2(rise,run),iw=L-2*p;
   [[-L/2+p/2,p/2],[-L/2+p/2,D-p/2],[L/2-p/2,p/2],[L/2-p/2,D-p/2]].forEach(([x,z])=>box(g,p,eh,p,x,eh/2,z,fm));
@@ -2394,6 +2396,84 @@ let weaveTex=null;function weave(){if(weaveTex)return weaveTex;const S=512,c=doc
   weaveTex=new THREE.CanvasTexture(c);weaveTex.wrapS=weaveTex.wrapT=THREE.RepeatWrapping;return weaveTex}
 function fabricMat(kind,col){const t=new THREE.CanvasTexture(fabricCanvas(kind,col));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
   const m=new THREE.MeshPhysicalMaterial({map:t,roughness:0.92,side:THREE.DoubleSide,bumpMap:weave(),bumpScale:0.0012});m.sheen=new THREE.Color(0.32,0.31,0.3);if(envTex){m.envMap=envTex;m.envMapIntensity=0.25}return m}
+/* ---- upholstery: seat cushions, piping, buttoning, bolsters and scatters in photoreal fabrics ---- */
+const CUF={linen:['Linen',[['#cbbfa8','Oatmeal'],['#ece6d8','Ivory'],['#b8b2a5','Stone'],['#a7b29b','Sage'],['#a9bfc0','Duck egg'],['#4a4a48','Charcoal']]],
+  boucle:['Wool bouclé',[['#ece7dc','Cream'],['#d5ccba','Oat'],['#a79d8f','Mushroom'],['#6e6a63','Flint']]],
+  velvet:['Velvet',[['#5e6b45','Moss'],['#27324d','Navy'],['#9b4a2c','Rust'],['#c99a93','Dusky pink'],['#2f5e5f','Teal'],['#b58a32','Ochre']]],
+  leather:['Leather',[['#a8683a','Tan'],['#8a4f25','Cognac'],['#6f3f22','Chestnut'],['#5a1f1f','Oxblood'],['#1e1c1a','Black']]],
+  ticking:['Ticking stripe',[['#3f5b85','Blue'],['#9b3434','Red'],['#3b3b3b','Charcoal'],['#4f6b4a','Green']]],
+  check:['Check',[['#4f6f9b','Blue'],['#b54848','Red'],['#5f7d5a','Green'],['#c09a42','Ochre']]],
+  herring:['Herringbone wool',[['#8c8a85','Grey'],['#7a6650','Brown'],['#5f6b55','Green']]]};
+const CUS={box:'Box',piped:'Piped box',buttoned:'Buttoned',mattress:'French mattress',bullnose:'Bullnose',squab:'Soft squab'};
+const CUB={none:'None',scatter:'Scatter cushions',bolsters:'Bolsters',both:'Scatters + bolsters',back:'Back cushion'};
+function cushOf(it,d){const o=Object.assign({fab:'linen',col:null,style:'piped',th:0.08,pipe:'self',back:'scatter',sfab:'match',scol:null},d&&d.cush,it&&it.cush);if(!o.col)o.col=(CUF[o.fab]||CUF.linen)[1][0][0];return o}
+const CUC=new Map();
+function cuCanvas(k,col,S){const key=k+col+S;if(CUC.has(key))return CUC.get(key);const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');let sd=(k.length*7919)%2147483646+1;const rr=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const C=new THREE.Color(col),hx=(r,g,b,a)=>`rgba(${r|0},${g|0},${b|0},${a})`,R=C.r*255,G=C.g*255,B=C.b*255,lt=f=>hx(Math.min(255,R*f),Math.min(255,G*f),Math.min(255,B*f),1);
+  x.fillStyle=col;x.fillRect(0,0,S,S);const sc=S/512;
+  if(k==='linen'||k==='herring'||k==='ticking'||k==='check'){/* woven ground: warp and weft threads with slubs */
+    for(let i=0;i<S;i+=2*sc){x.fillStyle=hx(255,255,255,0.05+rr()*0.07);x.fillRect(0,i,S,sc);x.fillStyle=hx(0,0,0,0.05+rr()*0.07);x.fillRect(i,0,sc,S)}
+    for(let i=0;i<S*1.2;i++){x.fillStyle=rr()<0.5?hx(0,0,0,0.10):hx(255,255,255,0.12);const v=rr()<0.5;x.fillRect(rr()*S,rr()*S,v?sc:(3+rr()*16)*sc,v?(3+rr()*16)*sc:sc)}}
+  if(k==='ticking'){x.fillStyle='#efe9dc';x.globalAlpha=1;for(let p=0;p<S;p+=S/8){x.fillStyle='#efe9dc';x.fillRect(p,0,S/8,S);x.fillStyle=col;x.fillRect(p+S*0.02,0,S*0.025,S);x.fillRect(p+S*0.06,0,S*0.008,S)}
+    for(let i=0;i<S;i+=2*sc){x.fillStyle=hx(0,0,0,0.05+rr()*0.06);x.fillRect(0,i,S,sc)}}
+  if(k==='check'){x.fillStyle='#f3efe6';x.fillRect(0,0,S,S);const n=8,w=S/n;x.globalAlpha=0.55;x.fillStyle=col;for(let i=0;i<n;i+=2){x.fillRect(i*w,0,w,S);x.fillRect(0,i*w,S,w)}x.globalAlpha=1;
+    for(let i=0;i<S;i+=2*sc){x.fillStyle=hx(255,255,255,0.06+rr()*0.06);x.fillRect(0,i,S,sc);x.fillStyle=hx(0,0,0,0.05+rr()*0.06);x.fillRect(i,0,sc,S)}}
+  if(k==='herring'){const bw=S/16;for(let col0=0;col0<16;col0++)for(let y=-bw;y<S+bw;y+=3*sc){x.strokeStyle=hx(col0%2?255:0,col0%2?255:0,col0%2?255:0,0.08+rr()*0.06);x.lineWidth=1.4*sc;x.beginPath();const dir=col0%2?1:-1;x.moveTo(col0*bw,y);x.lineTo(col0*bw+bw,y+dir*bw*0.6);x.stroke()}
+    for(let i=0;i<S*2;i++){x.fillStyle=rr()<0.5?hx(0,0,0,0.12):hx(255,255,255,0.1);x.fillRect(rr()*S,rr()*S,sc*1.5,sc*1.5)}}
+  if(k==='boucle'){for(let i=0;i<S*S/30;i++){const px=rr()*S,py=rr()*S,r=(1.2+rr()*2.4)*sc;x.strokeStyle=rr()<0.5?hx(255,255,255,0.22):hx(0,0,0,0.16);x.lineWidth=0.9*sc;x.beginPath();x.arc(px,py,r,0,6.283);x.stroke()}}
+  if(k==='velvet'){for(let i=0;i<S*S/6;i++){x.fillStyle=rr()<0.5?hx(0,0,0,0.06):hx(255,255,255,0.05);x.fillRect(rr()*S,rr()*S,sc,sc)}
+    const gr=x.createLinearGradient(0,0,S,S);gr.addColorStop(0,hx(255,255,255,0.05));gr.addColorStop(0.5,hx(0,0,0,0.06));gr.addColorStop(1,hx(255,255,255,0.04));x.fillStyle=gr;x.fillRect(0,0,S,S)}
+  if(k==='leather'){/* pebbled grain: cells of slightly varied tone with darker creases */
+    for(let i=0;i<S*S/40;i++){const px=rr()*S,py=rr()*S,r=(1.5+rr()*3)*sc;x.fillStyle=rr()<0.5?lt(1.06):lt(0.93);x.globalAlpha=0.5;x.beginPath();x.ellipse(px,py,r,r*(0.7+rr()*0.5),rr()*3,0,6.283);x.fill()}x.globalAlpha=1;
+    x.strokeStyle=hx(0,0,0,0.12);x.lineWidth=0.7*sc;for(let i=0;i<S/2;i++){x.beginPath();let px=rr()*S,py=rr()*S;x.moveTo(px,py);for(let q=0;q<3;q++){px+=(rr()-0.5)*14*sc;py+=(rr()-0.5)*14*sc;x.lineTo(px,py)}x.stroke()}
+    const gr=x.createRadialGradient(S*0.3,S*0.3,0,S*0.5,S*0.5,S*0.8);gr.addColorStop(0,hx(255,255,255,0.06));gr.addColorStop(1,hx(0,0,0,0.1));x.fillStyle=gr;x.fillRect(0,0,S,S)}
+  CUC.set(key,c);return c}
+const CUM=new Map();
+function cuMat(k,col){const key=k+col;if(CUM.has(key))return CUM.get(key);const c=cuCanvas(k,col,1024),t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const b=new THREE.CanvasTexture(c);b.wrapS=b.wrapT=THREE.RepeatWrapping;const col3=new THREE.Color(col);let m;
+  if(k==='leather'){m=new THREE.MeshPhysicalMaterial({map:t,bumpMap:b,bumpScale:0.0011,roughness:0.6,clearcoat:0.12,clearcoatRoughness:0.5});m.color.setScalar(0.86)}
+  else if(k==='velvet'){m=new THREE.MeshPhysicalMaterial({map:t,roughness:0.78,bumpMap:b,bumpScale:0.0004});m.sheen=col3.clone().lerp(new THREE.Color(1,1,1),0.55)}
+  else{m=new THREE.MeshPhysicalMaterial({map:t,bumpMap:b,bumpScale:k==='boucle'?0.0026:0.0014,roughness:0.96});m.sheen=new THREE.Color(0.22,0.21,0.2)}
+  const e=envTex;if(e){m.envMap=e;m.envMapIntensity=k==='leather'?0.6:0.22}m.userData.cuScale=k==='check'||k==='ticking'?0.35:k==='herring'?0.3:k==='leather'?0.35:0.25;CUM.set(key,m);return m}
+/* world-scaled UVs so patterns and weave keep their real size on any cushion */
+function cuGeoUV(g,sc){const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;for(let i=0;i<P.count;i++){const ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i)),az=Math.abs(N.getZ(i));let u,v;
+  if(ay>=ax&&ay>=az){u=P.getX(i);v=P.getZ(i)}else if(az>=ax){u=P.getX(i);v=P.getY(i)}else{u=P.getZ(i);v=P.getY(i)}U.setXY(i,u/sc,v/sc)}U.needsUpdate=true;return g}
+function cuMesh(g,geo,m,x,y,z){const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=true;me.receiveShadow=true;g.add(me);return me}
+/* the seat cushion: w wide, d deep, sitting on y, centred on x, front at z+d/2 */
+function seatCushion(g,w,d,x,y,z,o){const m=cuMat(o.fab,o.col),sc=m.userData.cuScale,t=o.th||0.08,lea=o.fab==='leather';
+  const pm=o.pipe==='contrast'?cuMat(lea?'leather':'linen',lea?'#ece6d8':(new THREE.Color(o.col).getHSL({}).l>0.5?'#3b3b3b':'#ece6d8')):m;
+  if(o.style==='squab'){cuMesh(g,cuGeoUV(pillowGeo(w,t*1.2,d,0.55),sc),m,x,y+t*0.55,z)}
+  else{const r=o.style==='bullnose'?t*0.46:o.style==='mattress'?0.02:0.012;cuMesh(g,cuGeoUV(rboxGeo(w,t,d,r).clone(),sc),m,x,y+t/2,z)}
+  /* piping (welts) round the top and bottom edges */
+  if(o.style==='piped'||o.style==='buttoned'||(lea&&o.style!=='squab'&&o.style!=='bullnose')){if(o.pipe!=='none'){const pr=0.0045,tube=(len,px,py,pz,rotY)=>{const c=cuMesh(g,new THREE.CylinderGeometry(pr,pr,len,8),pm,px,py,pz);c.rotation.z=Math.PI/2;if(rotY)c.rotation.y=rotY;return c};
+    [y+0.003,y+t-0.003].forEach(py=>{tube(w,x,py,z+d/2,0);tube(d,x-w/2,py,z,Math.PI/2);tube(d,x+w/2,py,z,Math.PI/2)})}}
+  /* buttons: deep tufts in a diamond grid */
+  if(o.style==='buttoned'||o.style==='mattress'){const nx=Math.max(2,Math.round(w/0.22)),nz=o.style==='mattress'?2:2,bm=o.style==='mattress'?cuMat('linen','#ece6d8'):m;
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){if(o.style==='buttoned'&&(i+j)%2)continue;const bx=x-w/2+(i+0.5)*w/nx,bz=z-d/2+(j+0.5)*d/nz;
+      const dim=cuMesh(g,new THREE.CircleGeometry(0.014,16),cuMat('linen','#000000'),bx,y+t+0.0006,bz);dim.rotation.x=-Math.PI/2;dim.material=DIMM||(DIMM=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.18,depthWrite:false}));dim.castShadow=false;
+      const bt=cuMesh(g,new THREE.SphereGeometry(o.style==='mattress'?0.006:0.009,12,8),bm,bx,y+t+0.002,bz);bt.scale.y=0.5}}
+  /* French mattress: two rows of hand stitching along the front edge */
+  if(o.style==='mattress'){const sm=STM||(STM=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.22}));[t*0.3,t*0.7].forEach(h=>{const n=Math.round(w/0.012);for(let i=0;i<n;i+=1){if(i%2)continue;const s=new THREE.Mesh(new THREE.PlaneGeometry(0.006,0.0016),sm);s.position.set(x-w/2+(i+0.5)*w/n,y+h,z+d/2+0.0008);g.add(s)}})}
+  return y+t}
+let DIMM=null,STM=null;
+/* cushions against the back: scatters, bolsters or a full back cushion */
+function backCushions(g,w,x,y,zBack,o,hmax){const sm=o.sfab==='match'?cuMat(o.fab,o.col):cuMat(o.sfab,o.scol||(CUF[o.sfab]||CUF.linen)[1][0][0]),m=cuMat(o.fab,o.col);
+  if(o.back==='back'){const bh=Math.min(0.42,hmax-0.05),me=cuMesh(g,cuGeoUV(rboxGeo(w-0.04,bh,0.1,0.02).clone(),m.userData.cuScale),m,x,y+bh/2,zBack+0.06);me.rotation.x=-0.12;return}
+  if(o.back==='scatter'||o.back==='both'){const n=w>1.9?3:2,inner=o.back==='both'?w-0.5:w;for(let i=0;i<n;i++){const cx=x-inner/2+(i+0.5)*inner/n,s=Math.min(0.45,hmax-0.05),me=cuMesh(g,cuGeoUV(pillowGeo(s,0.14,s,0.25),sm.userData.cuScale),i%2&&n===3?m:sm,cx,y+s/2-0.02,zBack+0.1);me.rotation.x=Math.PI/2-0.28;me.rotation.z=(i-(n-1)/2)*0.06}}
+  if(o.back==='bolsters'||o.back==='both'){[-1,1].forEach(sd=>{const L=0.48,r=0.095,c=cuMesh(g,cuGeoUV(new THREE.CylinderGeometry(r,r,L,28,1),m.userData.cuScale),m,x+sd*(w/2-r-0.01),y+r,zBack+L/2+0.03);c.rotation.x=Math.PI/2;
+    [-1,1].forEach(e=>{const cap=cuMesh(g,new THREE.CylinderGeometry(r*0.25,r*0.25,0.006,16),sm,x+sd*(w/2-r-0.01),y+r,zBack+L/2+0.03+e*(L/2+0.002));cap.rotation.x=Math.PI/2})})}}
+function cuBody(o,pre){const sw=(k,c)=>`background:${c};background-image:url(${cuSwatch(k,c)});background-size:cover`;
+  return `<p class="klab" style="margin-top:0">Fabric</p><div class="seg wtup">${Object.entries(CUF).map(([k,[n]])=>`<button data-${pre}cu="fab:${k}" aria-pressed="${o.fab===k}">${n}</button>`).join('')}</div>
+  <p class="klab">Colour</p><div class="sw wtsw">${CUF[o.fab][1].map(([c,n])=>`<button data-${pre}cu="col:${c}" aria-pressed="${o.col===c}"><i style="${sw(o.fab,c)}"></i>${n}</button>`).join('')}</div>
+  <p class="klab">Style</p><div class="seg wtup">${Object.entries(CUS).map(([k,n])=>`<button data-${pre}cu="style:${k}" aria-pressed="${o.style===k}">${n}</button>`).join('')}</div>
+  <p class="klab">Thickness</p><div class="seg">${[[0.05,'5 cm'],[0.08,'8 cm'],[0.1,'10 cm'],[0.13,'13 cm']].map(([v,l])=>`<button data-${pre}cu="th:${v}" aria-pressed="${Math.abs(o.th-v)<0.001}">${l}</button>`).join('')}</div>
+  <p class="klab">Piping</p><div class="seg">${[['none','None'],['self','Self'],['contrast','Contrast']].map(([k,l])=>`<button data-${pre}cu="pipe:${k}" aria-pressed="${o.pipe===k}">${l}</button>`).join('')}</div>
+  <p class="klab">Against the back</p><div class="seg wtup">${Object.entries(CUB).map(([k,n])=>`<button data-${pre}cu="back:${k}" aria-pressed="${o.back===k}">${n}</button>`).join('')}</div>
+  ${o.back!=='none'&&o.back!=='back'?`<p class="klab">Scatter & bolster-end fabric</p><div class="sw wtsw"><button data-${pre}cu="sfab:match" aria-pressed="${o.sfab==='match'}"><i style="${sw(o.fab,o.col)}"></i>Match</button>${[['linen','#ece6d8','Ivory linen'],['ticking','#3f5b85','Blue ticking'],['check','#b54848','Red check'],['velvet','#b58a32','Ochre velvet'],['herring','#7a6650','Tweed'],['boucle','#ece7dc','Bouclé']].map(([k,c,n])=>`<button data-${pre}cu="sfab:${k}|${c}" aria-pressed="${o.sfab===k&&o.scol===c}"><i style="${sw(k,c)}"></i>${n}</button>`).join('')}</div>`:''}`}
+function cuSwatch(k,c){const key='sw'+k+c;if(!CUC.has(key)){const s=document.createElement('canvas');s.width=s.height=64;s.getContext('2d').drawImage(cuCanvas(k,c,512),0,0,256,256,0,0,64,64);CUC.set(key,s.toDataURL('image/jpeg',0.85))}return CUC.get(key)}
+function cuLabel(o){return(CUF[o.fab]||CUF.linen)[0]+' · '+(CUS[o.style]||'')}
+function cuSet(obj,k,v){const o=Object.assign({},obj);if(k==='sfab'){const[f,c]=v.split('|');o.sfab=f;o.scol=c||null}else if(k==='th')o.th=+v;else if(k==='fab'){o.fab=v;o.col=CUF[v][1][0][0]}else o[k]=v;return o}
+function hasCush(it){return(it.type==='windowSeat'&&it.opts.cushions)||(it.type==='bench'&&it.opts.cushion)||(it.type==='joinery'&&(it.zones||[]).some(z=>z.t==='nook'))}
 function pillowGeo(lx,ly,lz,full){const g=new THREE.SphereGeometry(1,30,20),p=g.attributes.position,f=v=>Math.sign(v)*Math.pow(Math.abs(v),0.42),cf=full||0.3;
   for(let i=0;i<p.count;i++){const x=f(p.getX(i)),z=f(p.getZ(i)),m=Math.max(Math.abs(x),Math.abs(z));const y=p.getY(i)*(cf+(1-cf)*(1-m*m*m));p.setXYZ(i,x*lx/2,y*ly/2,z*lz/2)}
   const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(p.getX(i)+lx/2)/0.5,(p.getZ(i)+lz/2)/0.5);g.computeVertexNormals();return g}
@@ -2550,8 +2630,7 @@ const GZ={
   nook(g,x0,x1,H,D,c){const{S,M}=c,o=c.zone.o,w=x1-x0,cx=(x0+x1)/2,fz=D-0.02,sh=0.45,top=Math.min(H-0.2,2.05);
     box(g,w,H,0.02,cx,H/2,0.01,M.inner);const pl=plH(0.08);box(g,w,pl,D-0.08,cx,pl/2,(D-0.08)/2,M.plinth||M.dark);box(g,w,sh-pl-0.035,D-0.03,cx,pl+(sh-pl-0.035)/2,(D-0.03)/2,M.carcass);
     if(o.drawers){const n=w>1.2?2:1;for(let i=0;i<n;i++){const a=x0+i*w/n,f=front(g,a,a+w/n,pl,sh-0.04,fz,S,M);handle(g,a+w/(2*n),sh-0.12,f,S,M,false)}}else fascia(g,x0,x1,pl,sh-0.04,fz,S,M);
-    box(g,w,0.035,D,cx,sh-0.017,D/2,M.timber);box(g,w-0.04,0.09,D-0.08,cx,sh+0.045,D/2-0.01,M.bedding);
-    [-1,0,1].forEach(k=>{if(k===0&&w<1.2)return;const cu=box(g,0.4,0.36,0.12,cx+k*w*0.3,sh+0.26,0.1,k?M.pillow:M.bedding);cu.rotation.x=-0.2});
+    box(g,w,0.035,D,cx,sh-0.017,D/2,M.timber);{const o=cushOf(HC&&HC.it,HC&&HC.d),tp=seatCushion(g,w-0.04,D-0.08,cx,sh,D/2-0.01,o);backCushions(g,w-0.04,cx,tp,0.02,o,Math.max(0.3,top-tp-0.05))}
     box(g,w,H-top,D-0.02,cx,(top+H)/2,(D-0.02)/2,M.carcass);box(g,w*0.45,0.025,0.2,cx+w*0.22,1.5,0.12,M.carcass);
     for(let k=0;k<6;k++)box(g,0.03,0.17+(k%3)*0.03,0.14,cx+w*0.05+k*0.035,1.6,0.1,mat(['#7b8b8f','#b9a582','#8c5a4a','#e2ddd2','#4f5d6b','#a7b39b'][k],{roughness:.8}));
     if(c.it.opts.arch)archFrame(g,x0,x1,sh+0.04,top+0.13,fz-0.026,M.paint);else{box(g,0.07,top-sh,0.025,x0+0.035,(top+sh)/2,fz-0.012,M.paint);box(g,0.07,top-sh,0.025,x1-0.035,(top+sh)/2,fz-0.012,M.paint)}
@@ -3490,6 +3569,7 @@ function renderPiece(c){const el=$('#dpane'),{r,d,it}=c,S=styleOf(d.style),door=
   ${hasFronts?pAcc('handles','Handles',(HLBL[hs.type]||hs.type)+(hs.finish!=='auto'?' · '+FLBL[hs.finish]:''),`<div class="hgrid">${HTYPES.map(t=>`${t===HBRAND[0]?'<p class="hbrand">Hendel &amp; Hendel <small>approximate models</small></p>':''}<button data-pht="type:${t}" aria-pressed="${hs.type===t}"><svg viewBox="0 0 28 28" width="28" height="28" fill="currentColor" aria-hidden="true">${HICON[t]}</svg>${HLBL[t]}</button>`).join('')}</div>
     <p class="klab">Finish</p><div class="fins">${['auto','brass','agedbrass','antique','bronze','black','polnickel','nickel','dullnickel','chrome','pewter','copper','oak','paint'].map(f=>`<button data-pht="finish:${f}" aria-pressed="${hs.finish===f}" title="${FLBL[f]}"><i style="background:${f==='auto'?'linear-gradient(135deg,#ddd 50%,#999 50%)':f==='paint'?esc(it.colour||S.paint):FIN[f]}"></i>${FLBL[f]}</button>`).join('')}</div>
     <p class="klab">Size</p><div class="seg">${[['s','Small'],['m','Medium'],['l','Large']].map(([v,l])=>`<button data-pht="size:${v}" aria-pressed="${hs.size===v}">${l}</button>`).join('')}</div><p class="klab">Backplate</p><div class="seg">${[['none','None'],['round','Round'],['square','Square'],['long','Long']].map(([v,l])=>`<button data-pht="plate:${v}" aria-pressed="${(hs.plate||'none')===v}">${l}</button>`).join('')}</div>${it.hs&&Object.keys(it.hs).length?pReset('hs'):''}`,!!(it.hs&&Object.keys(it.hs).length)):''}
+  ${hasCush(it)?(()=>{const o=cushOf(it,d);return pAcc('cushion','Cushions',cuLabel(o),cuBody(o,'p')+(it.cush&&Object.keys(it.cush).length?pReset('cush'):''),!!(it.cush&&Object.keys(it.cush).length))})():''}
   ${it.type==='cabinet'?(()=>{const o=wtOf(it,d,S);return pAcc('worktop','Worktop',wtLabel(o),wtBody(o,'p')+(it.wt&&Object.keys(it.wt).length?pReset('wt'):''),!!(it.wt&&Object.keys(it.wt).length))})():''}
   ${hasFronts?pAcc('interior','Interior',inLabel(I),`<p class="klab" style="margin-top:0">Timber</p><div class="sw">${INWOOD.map(([k,l,cc])=>`<button data-pin="wood:${k}" aria-pressed="${!!I&&I.k==='wood'&&I.v===k}"><i style="${woodSw(cc)}"></i>${l}</button>`).join('')}</div>
     <p class="klab">Paint</p><div class="sw">${INPAINT.map(([cc,l])=>`<button data-pin="paint:${cc}" aria-pressed="${!!I&&I.k==='paint'&&String(I.v).toLowerCase()===cc}"><i style="background:${cc}"></i>${l}</button>`).join('')}</div>
@@ -3522,6 +3602,7 @@ function renderDesign(){const el=$('#dpane'),r=room();{const cP=view.mode!=='hou
     <p class="klab">Size</p><div class="seg">${[['s','Small'],['m','Medium'],['l','Large']].map(([v,l])=>`<button data-rht="size:${v}" aria-pressed="${hs.size===v}">${l}</button>`).join('')}</div>
     <p class="klab">Direction</p><div class="seg">${[['auto','Automatic'],['v','Vertical'],['h','Horizontal']].map(([v,l])=>`<button data-rht="orient:${v}" aria-pressed="${hs.orient===v}">${l}</button>`).join('')}</div>
     <p class="klab">Backplate</p><div class="seg">${[['none','None'],['round','Round'],['square','Square'],['long','Long']].map(([v,l])=>`<button data-rht="plate:${v}" aria-pressed="${(hs.plate||'none')===v}">${l}</button>`).join('')}</div>`)}
+  ${groupRooms(r).some(q=>design(q).items.some(hasCush))?dAcc('cushion','Cushions & upholstery',cuLabel(cushOf(null,d)),cuBody(cushOf(null,d),'r')):''}
   ${groupRooms(r).some(q=>design(q).items.some(x=>x.type==='cabinet'))?dAcc('worktop','Worktops',wtLabel(wtOf({},d,S)),wtBody(wtOf({},d,S),'r')):''}
   ${dAcc('interior','Cupboard interiors',inLabel(d.interior),interiorBody(r,d))}
   ${dAcc('auto','Auto layout','',`<div class="fld"><span>Room type</span><div><select data-d="project">${C.projects.map(p=>`<option value="${esc(p.id)}" ${p.id===P.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></div>
@@ -3630,6 +3711,8 @@ $('#dpane').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(b.dataset.pdoor){pieceMut((it,c)=>{it.door=b.dataset.pdoor;if(it.zones)it.zones.forEach(z=>{delete z.o.door});const f=fixItem(it,c.r);if(f)Object.assign(it,f)});return}
   if(b.dataset.pcolv){pieceMut(it=>it.colour=b.dataset.pcolv);return}
   if(b.dataset.pht){const[pp,vv]=b.dataset.pht.split(':');pieceMut(it=>{it.hs=Object.assign({},it.hs,{[pp]:vv});if(pp==='type'&&it.handle)it.handle='style';if(it.hov)for(const q in it.hov)delete it.hov[q][pp];if(it.zones)it.zones.forEach(z=>{if(z.hs)delete z.hs[pp]})});return}
+  if(b.dataset.pcu){const i=b.dataset.pcu.indexOf(':'),k=b.dataset.pcu.slice(0,i),v=b.dataset.pcu.slice(i+1);pieceMut(it=>{it.cush=cuSet(cushOf(it,d),k,v);});return}
+  if(b.dataset.rcu){const i=b.dataset.rcu.indexOf(':'),k=b.dataset.rcu.slice(0,i),v=b.dataset.rcu.slice(i+1);groupRooms(r).forEach(q=>{const dq=design(q);dq.cush=cuSet(cushOf(null,dq),k,v);dq.items.forEach(x=>{if(x.cush)delete x.cush})});save();buildDesign();renderDesign();return}
   if(b.dataset.pwt){const[k,v]=b.dataset.pwt.split(':');pieceMut(it=>{it.wt=Object.assign({},it.wt,{[k]:k==='t'||k==='uh'?+v:v},k==='up'?{uh:0}:{})});return}
   if(b.dataset.rwt){const[k,v]=b.dataset.rwt.split(':');setRoomWt(r,k,v);return}
   if(b.dataset.pin){const[k,v]=b.dataset.pin.split(':');pieceMut(it=>it.interior=k==='fabric'?{k,v,c:'#d8cbb6'}:{k,v});return}
@@ -4026,7 +4109,7 @@ function rdyPlan(r,end){const T=RTYPES.find(x=>x.id===RDY.type),I=RDY.inc,G=RDY.
     if(main){let n=0;rdyWalls(r,RDY.layout,true).forEach(s=>rdySegs(r,s,true).filter(g=>g[1]-g[0]>=0.6).forEach(([a,b])=>{if(rdyRun(r,placed,main,s,a,b,tallX(main==='wardrobe'?tallO:{cupboards:G!=='simple'}),0.6))n++}));if(!n)miss.push(main==='wardrobe'?'wardrobes':'bookshelves')}
     const add=(k,x,lab)=>{const it=autoPlace(r,k,placed,x);if(it)placed.push(it);else miss.push(lab)};
     if(RDY.type==='bedroom'&&I.shelves)add('shelving',tallX({cupboards:G!=='simple'}),'bookshelves');
-    if(I.desk)add('desk',{opts:{pedestal:G!=='simple'}},'desk');if(RDY.type==='study'&&I.larder)add('tall',tallX(),'tall cupboard');if(I.seat)add('windowSeat',{},'window seat')}
+    if(I.desk)add('desk',{opts:{pedestal:G!=='simple'}},'desk');if(RDY.type==='study'&&I.larder)add('tall',tallX(),'tall cupboard');if(I.seat)add('windowSeat',{opts:{cushions:true,drawers:true}},'window seat')}
   return{placed,miss}}
 /* a piece whose front is covered by a run coming in from the next wall: the hidden part becomes a blind corner (no doors) plus a 5 cm filler so handles don't clash */
 function rdyFrontHit(r,A,B){if(A===B||A.wall===B.wall||A.wall===OPP[B.wall])return null;const eA=A.elev||0,eB=B.elev||0;if(Math.min(eA+A.height,eB+B.height)-Math.max(eA,eB)<0.05)return null;
