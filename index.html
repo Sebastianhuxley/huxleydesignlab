@@ -1713,10 +1713,10 @@ const DEFAULT_CAT={id:'demo',client:{name:'Hartley & Pine Joinery',currency:'£'
   wardrobe:{name:'Fitted wardrobe',base:350,perM:1150,w:[0.5,40],d:[0.55,0.65],h:[1.8,2.7],def:[1.2,0.6,2.2],opts:{cornice:['Cornice',120],lights:['Interior lighting',180]}},
   desk:{name:'Desk',base:260,perM:380,w:[0.8,2.4],d:[0.5,0.7],h:[0.72,0.76],def:[1.2,0.6,0.74],opts:{pedestal:['Drawer pedestal',240]}},
   shelving:{name:'Shelving / bookcase',base:150,perM:520,w:[0.4,40],d:[0.25,0.4],h:[0.9,2.6],def:[0.9,0.3,2.0],opts:{cupboards:['Cupboard base',300]}},
-  bench:{name:'Boot-room bench',base:300,perM:650,w:[0.8,40],d:[0.38,0.5],h:[1.6,2.2],def:[1.4,0.42,1.8],opts:{cubbies:['Shoe cubbies',0],cushion:['Seat cushion',140]}},
+  bench:{name:'Boot-room bench',base:300,perM:650,w:[0.8,40],d:[0.38,0.5],h:[1.6,2.2],def:[1.4,0.42,1.8],opts:{cubbies:['Shoe cubbies',0],cushion:['Seat cushion',140],lowhooks:['Low hooks for children',0]}},
   cabinet:{name:'Base unit + worktop',base:120,perM:780,w:[0.3,40],d:[0.55,0.65],h:[0.88,0.92],def:[1.2,0.6,0.9],opts:{drawers:['Drawer stack',160],oak:['Solid oak worktop',220],blind:['Blind corner section (no doors)',0]}},
   wallUnit:{name:'Wall cupboard',base:90,perM:520,w:[0.3,40],d:[0.3,0.35],h:[0.5,0.9],def:[0.9,0.33,0.72],elev:1.45,opts:{glazed:['Glazed doors',140],cornice:['Cornice',90],blind:['Blind corner section (no doors)',0]}},
-  tall:{name:'Tall cupboard / larder',base:250,perM:1400,w:[0.4,1.2],d:[0.55,0.65],h:[1.9,2.4],def:[0.6,0.6,2.1],opts:{lights:['Interior lighting',180],cornice:['Cornice',90]}}},
+  tall:{name:'Tall cupboard / larder',base:250,perM:1400,w:[0.4,1.2],d:[0.55,0.65],h:[1.9,2.4],def:[0.6,0.6,2.1],opts:{lights:['Interior lighting',180],cornice:['Cornice',90],laundry:['Laundry housing (stacked washer & dryer)',160]}}},
  projects:[{id:'kids',name:"Kids' room / bunk room",items:['bunkbed','wardrobe','desk','shelving']},{id:'bedroom',name:'Bedroom',items:['wardrobe','shelving','desk','tall']},
   {id:'bootroom',name:'Boot room',items:['bench','tall','shelving','cabinet']},{id:'kitchen',name:'Kitchen',items:['cabinet','wallUnit','tall','shelving']},{id:'living',name:'Living-room joinery',items:['shelving','cabinet','desk']}]};
 const MASTER=Object.assign({},DEFAULT_CAT.items,{
@@ -1972,7 +1972,13 @@ function brandHandle(hg,type,m,mk,sc,V){
       const bp=new THREE.Mesh(new THREE.BoxGeometry(len+0.008,0.03,0.003),m);bp.position.set(0,0.012,0.0015);hg.add(bp);[-1,1].forEach(sd=>{const e=new THREE.Mesh(new THREE.CircleGeometry(0.02,24,Math.PI,Math.PI),m.clone());e.material.side=THREE.DoubleSide;e.rotation.y=Math.PI/2;e.scale.set(0.75,1,1);e.position.set(sd*len/2,0.004,0.016);hg.add(e)});if(V)hg.rotation.z=Math.PI/2}
     else{const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-W/2,0,0.004),new THREE.Vector3(-W*0.42,0,0.022),new THREE.Vector3(-W*0.25,0,0.03),new THREE.Vector3(0,0,0.032),new THREE.Vector3(W*0.25,0,0.03),new THREE.Vector3(W*0.42,0,0.022),new THREE.Vector3(W/2,0,0.004)]);
       const t=new THREE.Mesh(new THREE.TubeGeometry(curve,48,0.0048,16,false),m);hg.add(t);[-1,1].forEach(sd=>{const f=new THREE.Mesh(hLathe([[0,0],[0.0095,0],[0.0095,0.002],[0.006,0.005],[0,0.006]],32),m);f.rotation.x=Math.PI/2;f.position.x=sd*W/2;hg.add(f)});if(V)hg.rotation.z=Math.PI/2}}}
-function handle(g,x,y,z,S,M,vert){LASTHG=null;const r=handle0(g,x,y,z,S,M,vert);if(LASTHG){const[hg,h,m,V]=LASTHG;LASTHG=null;try{if(h.plate&&h.plate!=='none'&&m.metalness>0.2)hPlate(hg,h.plate,m,V);hShadow(hg)}catch(e){}}return r}
+function handle1(g,x,y,z,S,M,vert){LASTHG=null;const r=handle0(g,x,y,z,S,M,vert);if(LASTHG){const[hg,h,m,V]=LASTHG;LASTHG=null;try{if(h.plate&&h.plate!=='none'&&m.metalness>0.2)hPlate(hg,h.plate,m,V);hShadow(hg)}catch(e){}}return r}
+/* drawers: hardware sits centred on the drawer face; knobs go in pairs on drawers wider than 60 cm */
+function handle(g,x,y,z,S,M,vert){const LF=LASTF&&LASTF.g===g?LASTF:null,F=LF&&LF.fg.userData.front;
+  if(!vert&&F&&F.y1-F.y0<0.42&&F.x1-F.x0>0.12){const cy=(F.y0+F.y1)/2,w=F.x1-F.x0,cx=(F.x0+F.x1)/2,h=hspec(S,false),knob=/^(knob|disc|ring)$|^hh_(barrington|belgravia|hampton)$/.test(h.type);
+    if(Math.abs(x-cx)<w*0.2){if(knob&&w>0.6){handle1(g,F.x0+w/3,cy,z,S,M,false);LASTF=LF;return handle1(g,F.x0+2*w/3,cy,z,S,M,false)}return handle1(g,cx,cy,z,S,M,false)}
+    return handle1(g,x,cy,z,S,M,false)}
+  return handle1(g,x,y,z,S,M,vert)}
 function handle0(g,x,y,z,S,M,vert){if(LASTF&&LASTF.g===g){g=LASTF.fg;if(!g.userData.front.kind){g.userData.front.kind=vert?'door':'drawer';g.userData.front.hx=x}}LASTF=null;const h=hspec(S,vert);if(h.type==='none')return;const V=h.orient==='auto'?!!vert:h.orient==='v',fdoor=(HC&&HC.it&&DOORS.includes(HC.it.door)?HC.it.door:S.door),ff={skinny:0.74,slim:0.84,slab:0.92,beadboard:0.92,reeded:0.9}[fdoor]||1,sc=({s:0.78,m:0.92,l:1.12}[h.size]||0.92)*ff;
   const soft=h.type==='rope'||h.type==='leather',fc=h.finish==='auto'?(h.type==='rope'?'#d9c7a6':h.type==='leather'?'#7a4a2a':S.handle==='cutout'||S.handle==='none'?'#b8995a':S.hw):h.finish==='paint'?(HC&&HC.it.colour||S.paint):FIN[h.finish];
   const metal=!soft&&h.finish!=='oak'&&h.finish!=='paint',fk=h.finish==='auto'?(Object.keys(FIN).find(k=>FIN[k]===fc)||'brass'):h.finish,m=metal?metalMat(fk,fc):mat(fc,{roughness:0.85,metalness:0});
@@ -2214,7 +2220,7 @@ const GEN={
     box(g,W,H-sh,0.018,0,sh+(H-sh)/2,0.009,M.paint);
     if(S.door==='beadboard')for(let x=-W/2+0.075;x<W/2-0.04;x+=0.075)box(g,0.004,H-sh-0.03,0.002,x,sh+(H-sh)/2,0.019,M.groove,false);
     [-1,1].forEach(s=>box(g,0.025,H-sh,0.3,s*(W/2-0.0125),sh+(H-sh)/2,0.15,M.paint));box(g,W,0.025,0.3,0,H-0.0125,0.15,M.paint);
-    for(let x=-W/2+0.16;x<W/2-0.1;x+=0.22){const pg=new THREE.Mesh(new THREE.CylinderGeometry(0.009,0.009,0.08,10),M.hw);pg.rotation.x=Math.PI/2;pg.position.set(x,1.45,0.058);g.add(pg)}
+    [1.55,...(it.opts.lowhooks?[1.15]:[])].forEach((hy,row)=>{for(let x=-W/2+0.16+row*0.11;x<W/2-0.1;x+=0.22){const pg=new THREE.Mesh(new THREE.CylinderGeometry(0.009,0.009,0.08,10),M.hw);pg.rotation.x=Math.PI/2;pg.position.set(x,Math.min(hy,H-0.15),0.058);g.add(pg);const kn=new THREE.Mesh(new THREE.SphereGeometry(0.014,12,8),M.hw);kn.position.set(x,Math.min(hy,H-0.15),0.098);g.add(kn)}})
     if(it.opts.cushion)box(g,W-0.06,0.06,D-0.06,0,sh+0.03,D/2,M.bedding)},
   bunkbed(g,it,S,M){const L=it.width,D=it.depth,H=it.height,st=!!it.opts.stairs,R=!!it.opts.ladderRight;
     const bedL=st?Math.min(L-0.48,2.05):L,bx0=st&&!R?L/2-bedL:-L/2,bx1=bx0+bedL,cx=(bx0+bx1)/2,fm=S.metal?M.metal:M.paint,p=S.metal?0.045:0.07,iw=bedL-2*p,yb2=H-0.45,head=R?-1:1;
@@ -2992,6 +2998,8 @@ function worktop(g,it,W,D,y,W0){const HCd=HC&&HC.d,o=wtOf(it,HCd,null),t=o.t,m=w
   const r=o.edge==='square'?0.0012:o.edge==='eased'?0.0035:o.edge==='bevel'?0.007:t*0.46;
   const me=new THREE.Mesh(wtGeo(W,t,D,r,sc,seed),m);me.position.set(0,y+t/2,D/2);me.castShadow=true;me.receiveShadow=true;g.add(me);
   if(o.up&&o.up!=='none'){const top=y+t,hh=wtUpH(o,top),th=0.02,sp=new THREE.Mesh(wtGeo(W,hh,th,0.0012,sc,seed+0.3),m);sp.position.set(0,top+hh/2,th/2);sp.castShadow=true;sp.receiveShadow=true;g.add(sp);
+    /* a worktop end that meets a wall gets a return splashback, so the corner behind the worktop isn't bare */
+    if(HC&&HC.r){const L=wallLen(HC.r,it.wall),fl=FLIP(it.wall);[[it.offset-it.width/2<0.04,fl?1:-1],[it.offset+it.width/2>L-0.04,fl?-1:1]].forEach(([at,xs])=>{if(!at)return;const rs=new THREE.Mesh(wtGeo(th,hh,D-th,0.0012,sc,seed+0.9),m);rs.position.set(xs*(W/2-th/2),top+hh/2,th+(D-th)/2);rs.castShadow=true;rs.receiveShadow=true;g.add(rs)})}
     if(o.up==='ledge'){const lt=0.02,ld=0.075,le=new THREE.Mesh(wtGeo(W,lt,ld,o.edge==='square'?0.0012:0.0035,sc,seed+0.6),m);le.position.set(0,top+hh+lt/2,ld/2);le.castShadow=true;le.receiveShadow=true;g.add(le)}}
   return t}
 function wtSwatch(k){if(WTWOOD[k])return`background:${WTWOOD[k]};background-image:repeating-linear-gradient(100deg,rgba(0,0,0,.12) 0 1px,transparent 1px 5px),repeating-linear-gradient(95deg,rgba(255,255,255,.08) 0 2px,transparent 2px 9px)`;const key='sw:'+k;if(!WTC.has(key)){const c=wtCanvas(k,256),s=document.createElement('canvas');s.width=s.height=64;s.getContext('2d').drawImage(c,0,0,96,96,0,0,64,64);WTC.set(key,s.toDataURL('image/jpeg',0.85))}return`background:url(${WTC.get(key)}) center/cover`}
@@ -3093,7 +3101,7 @@ function buildDesign(){
   if(designGroup){scene.remove(designGroup);disposeAll(designGroup)}designGroup=new THREE.Group();scene.add(designGroup);designLights=[];designGlow=[];panelBits=[];
   spec.rooms.forEach(r=>{const d=spec.designs[r.id];if(!d||!d.items||!d.items.length)return;const S=styleOf(d.style);
     const Sb=S,LST=[];d.items.forEach((it,i)=>{LST.push([it,i]);['L','R'].forEach(sd=>{const lg=legItem(r,it,sd);if(lg)LST.push([lg,i])})});LST.forEach(([it,i])=>{const S=Object.assign({},Sb,DOORS.includes(d.door)?{door:d.door}:{},it.door?{door:it.door}:{},{glaze:GLAZES.includes(it.glaze)?it.glaze:null,glassTint:GTINT[it.glassTint]?it.glassTint:'clear'}),F=frame(r,it.wall),u=F.flip?F.L-it.offset:it.offset,wg=new THREE.Group();wg.position.set(F.ox,0,F.oz);wg.rotation.y=F.rot;wg.userData.room=r.id;designGroup.add(wg);if(it.type==='panelling'){const lo=lineOf(r,it.wall),NV={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[it.wall],ns=it.wall==='N'||it.wall==='S';panelBits.push({g:wg,room:r.id,nx:NV[0],nz:NV[1],cx:ns?r.x+r.w/2:lo.line,cz:ns?lo.line:r.z+r.d/2})}
-      const g=new THREE.Group();g.position.set(u,it.elev||0,0.004);g.userData={item:i,iroom:r.id,leg:it._leg||null};wg.add(g);HC={d,it,zone:null,zoneObj:null,k:{}};const IM=itemMats(S,it);try{applyInterior(IM,it.interior||d.interior)}catch(e){}{const SI=slopeInfo(r);SLOPECTX=SI.length?SI.map(I=>{const pl=I.plane.clone();pl.constant-=0.014;return pl}):null}
+      const g=new THREE.Group();g.position.set(u,it.elev||0,0.004);g.userData={item:i,iroom:r.id,leg:it._leg||null};wg.add(g);HC={d,it,r,zone:null,zoneObj:null,k:{}};const IM=itemMats(S,it);try{applyInterior(IM,it.interior||d.interior)}catch(e){}{const SI=slopeInfo(r);SLOPECTX=SI.length?SI.map(I=>{const pl=I.plane.clone();pl.constant-=0.014;return pl}):null}
       let itG=SLOPECTX&&it.opts&&it.opts.cornice&&slopeCuts(r,it)?Object.assign({},it,{opts:Object.assign({},it.opts,{cornice:false})}):it;
       /* a separate stairs piece (or bunk piece) butting up to this one works as if it were part of it: stairs reach the bed, the ladder goes, the side panel opens */
       if(it.type==='joinery'){const L0=F.L,uu=q=>F.flip?L0-q.offset:q.offset,a0=u-it.width/2,a1=u+it.width/2;let nl=null,nr=null,nlP=null,nrP=null;
@@ -3937,7 +3945,7 @@ function rdyRun(r,placed,type,s,a,b,extra,min){min=min||0.3;const ok=it=>it&&Mat
 function rdyUppers(r,placed,s,a,b){rdySegs(r,s,true).forEach(([p,q])=>{const lo=Math.max(a,p),hi=Math.min(b,q);if(hi-lo>=0.4)rdyRun(r,placed,'wallUnit',s,lo,hi,{},0.4)})}
 const RTYPES=[
  {id:'kitchen',name:'Kitchen',sub:'base units, wall cupboards, larder',hero:'furn:cabinet',lay:['single','L','U','galley','wrap'],dl:'L',inc:[['base','Base units & worktop',1],['drawers','Drawer stacks',1],['uppers','Wall cupboards',1],['glazed','Glass-fronted wall cupboards',0],['larder','Larder cupboard',1],['seat','Window seat',0]]},
- {id:'utility',name:'Utility & boot room',sub:'bench, base units, tall cupboard',hero:'furn:bench',lay:['single','L','galley'],dl:'single',inc:[['bench','Boot bench with cubbies',1],['base','Base units & worktop',1],['uppers','Wall cupboards',1],['larder','Tall cupboard',1]]},
+ {id:'utility',name:'Utility & boot room',sub:'bench, base units, tall cupboard',hero:'furn:bench',lay:['single','L','galley'],dl:'single',inc:[['bench','Boot bench by the door',1],['flank','Tall cupboards either side of the bench',1],['lowhooks','Low coat hooks for children',1],['laundry','Tall laundry housing (stacked washer & dryer)',1],['base','Worktop run for folding',1],['uppers','Wall cupboards',1]]},
  {id:'bedroom',name:'Bedroom',sub:'fitted wardrobes, shelves, desk',hero:'furn:wardrobe',lay:['single','L','U','wrap'],dl:'single',inc:[['wardrobe','Fitted wardrobes',1],['shelves','Bookshelves',0],['desk','Desk',1],['seat','Window seat',0]]},
  {id:'kids',name:"Child's bedroom",sub:'raised bed, desk below, wardrobe',hero:'sec:loft',proj:'kidsroom',inc:[['wardrobe','Wardrobe',1],['nook','Reading nook',1],['shelves','Bookshelves',1]]},
  {id:'bunk',name:'Bunk room',sub:'built-in bunks with stairs',hero:'sec:bunk',proj:'bunkroom',inc:[['wardrobe','Wardrobe',1],['nook','Reading nook',1],['shelves','Bookshelves',1]]},
@@ -3969,8 +3977,22 @@ function rdyPlan(r,end){const T=RTYPES.find(x=>x.id===RDY.type),I=RDY.inc,G=RDY.
   /* kitchen rules: tall and wall cupboards share one top line; Classic and Grand close the top with their own cornice (to the ceiling when Grand) */
   const th=THEMES.find(x=>x.id===RDY.theme),cst=th.corn||'cove',csz=G==='grand'?0.08:0.06,kc=G!=='simple',cdr=kc?cabCornDrop(cst,csz):0;
   const Tl=Math.min(2.35,G==='grand'?r.h-cdr-0.004:Math.min(2.2,r.h-cdr-0.12)),upH=clamp(Tl-1.45,0.5,0.9),KX=o=>Object.assign({carry:false},o);
-  const ups=(s,a,b)=>rdySegs(r,s,true).forEach(([p,q])=>{const lo=Math.max(a,p),hi=Math.min(b,q);if(hi-lo>=0.4)rdyRun(r,placed,'wallUnit',s,lo,hi,KX({height:upH,opts:{glazed:!!I.glazed,cornice:kc}}),0.4)});
-  if(RDY.type==='kitchen'||RDY.type==='utility'){let walls=rdyWalls(r,RDY.layout,false);let first=true,anyBase=false;
+  const ups=(s,a,b)=>{const L=wallLen(r,s);if(a<0.7)a=0.02;if(b>L-0.7)b=L-0.02;/* wall cupboards run on into the corner to meet the next run */rdySegs(r,s,true).forEach(([p,q])=>{const lo=Math.max(a,p),hi=Math.min(b,q);if(hi-lo>=0.4)rdyRun(r,placed,'wallUnit',s,lo,hi,KX({height:upH,opts:{glazed:!!I.glazed,cornice:kc}}),0.4)})};
+  if(RDY.type==='utility'){/* boot room + laundry rules: bench by the entrance, flanked by tall cupboards; laundry stacked in tall housing; one long uninterrupted worktop for folding */
+    const doors=[];SIDES.forEach(s=>openingsFor(r,s).filter(o=>o.kind==='door'&&!o.joined).forEach(o=>doors.push([s,o])));
+    const cand=[];SIDES.forEach(s=>rdySegs(r,s,true).filter(g=>g[1]-g[0]>=0.9).forEach(([a,b])=>{let best=9,end='a';doors.filter(([ds])=>ds===s).forEach(([,o])=>{const da=Math.abs(a-(o.offset+o.width/2)),db=Math.abs((o.offset-o.width/2)-b);if(da<best){best=da;end='a'}if(db<best){best=db;end='b'}});cand.push({s,a,b,best,end})}));
+    cand.sort((p,q)=>p.best-q.best||(q.b-q.a)-(p.b-p.a));let benchWall=null;
+    if(I.bench&&cand.length){const c=cand[0],bw=G==='grand'?1.5:1.2,fl=I.flank&&G!=='simple'&&c.b-c.a>=bw+1.0;let a=c.a,b=c.b;
+      const put=(lo,hi)=>rdyRun(r,placed,'bench',c.s,lo,hi,{opts:{cubbies:true,cushion:G!=='simple',lowhooks:!!I.lowhooks}},0.8);
+      let be=null;if(fl){const span=Math.min(b-a,bw+1.2),lo=c.end==='a'?a:b-span;const t1=rdyRun(r,placed,'tall',c.s,lo,lo+0.6,KX({height:Tl,opts:{cornice:kc}}),0.45);be=put(lo+(t1?0.6:0),lo+(t1?0.6:0)+bw);if(be){rdyRun(r,placed,'tall',c.s,be.offset+be.width/2,be.offset+be.width/2+0.6,KX({height:Tl,opts:{cornice:kc}}),0.45)}}
+      else be=c.end==='a'?put(a,a+Math.min(bw,b-a)):put(b-Math.min(bw,b-a),b);
+      if(be)benchWall=c.s;else miss.push('bench')}
+    const lw=rdyWalls(r,RDY.layout,true).filter(s=>s!==benchWall).concat(benchWall?[benchWall]:[]);let laundryDone=!I.laundry,runs=0;
+    for(const s of lw){if(runs>=(RDY.layout==='single'?1:2))break;for(const[a0,b0]of rdySegs(r,s,false).filter(g=>g[1]-g[0]>=1.0)){let a=a0,b=b0;
+      if(!laundryDone&&b-a>=1.6){const t=rdyRun(r,placed,'tall',s,b-0.65,b,KX({height:Tl,opts:{cornice:kc,laundry:true}}),0.6);if(t){laundryDone=true;b=t.offset-t.width/2}}
+      if(I.base){const c=rdyRun(r,placed,'cabinet',s,a,b,KX({opts:{drawers:G!=='simple'}}),0.6);if(c){runs++;if(I.uppers)ups(s,c.offset-c.width/2,c.offset+c.width/2)}}}}
+    if(!laundryDone)miss.push('laundry housing')}
+  if(RDY.type==='kitchen'){let walls=rdyWalls(r,RDY.layout,false);let first=true,anyBase=false;
     /* keep 1.2 m clear between facing runs (60 cm units each side) */
     walls=walls.filter((s,i)=>!walls.slice(0,i).includes(OPP[s])||wallLen(r,s==='N'||s==='S'?'E':'N')>=2.4);
     const firstAdj=walls.find(s=>s!==walls[0]&&s!==OPP[walls[0]]);
