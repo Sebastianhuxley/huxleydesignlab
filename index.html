@@ -636,7 +636,7 @@ function aimKey(){aimSun();const r=room();if(!r||view.mode==='house'){key.intens
   let tx=r.x+r.w/2,tz=r.z+r.d/2,IN=[0.3,0.6];if(big){const F=frame(r,big.wall),u=F.flip?F.L-big.offset:big.offset,c=Math.cos(F.rot),s2=Math.sin(F.rot),dz=Math.min(big.depth,1)+0.05;tx=F.ox+u*c+dz*s2;tz=F.oz-u*s2+dz*c;IN=[s2,c]}
   const reach=Math.min((Math.abs(IN[0])>0.5?r.w:r.d)-0.6,2.4);key.position.set(tx+IN[0]*reach+IN[1]*0.5,r.h-0.12,tz+IN[1]*reach-IN[0]*0.5);key.target.position.set(tx,0.9,tz);key.target.updateMatrixWorld();
   const mo=moodOf();key.intensity=mo==='day'?0.12:mo==='golden'?0.1:0.18;key.color.set(mo==='day'?0xfff3e4:0xffd2a0)}
-let roofBits=[],pendBits=[],roofPlanes={},wins=[],skyLights=[],house=null,ceilings=[],skies=[],pendantLights=[],shadeMats=[],fills=[],ground=null,wallGroups=[],roomGroups=[],floors=[],doorZones=[];
+let roofBits=[],pendBits=[],roofPlanes={},wins=[],skyLights=[],house=null,ceilings=[],skies=[],pendantLights=[],shadeMats=[],fills=[],ground=null,wallGroups=[],CAPS=[],SHPOST=null,roomGroups=[],floors=[],doorZones=[];
 const walk={x:0,z:0,yaw:0,pitch:-0.05,keys:{},target:null,ok:false};const EYE=1.6;
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 let mcache=new Map();
@@ -671,7 +671,7 @@ var HDRIDONE=false;function setupFX(){if(!HDRIDONE){HDRIDONE=true;setTimeout(loa
   const ov=ao.overrideVisibility.bind(ao);ao.overrideVisibility=function(){ov();this.scene.traverse(x=>{if(x.isMesh&&x.visible){const m=Array.isArray(x.material)?x.material[0]:x.material;if((m&&m.transparent&&m.opacity<0.95)||x.userData.noAO)x.visible=false}})};
   /* the shading pass must see the same cut-to-slope shapes as the picture, or hidden insides ghost through sloped tops */
   const nmCache=new Map(),ro=ao.renderOverride.bind(ao);ao.renderOverride=function(r,om,rt,cc,ca){if(om!==this.normalMaterial)return ro(r,om,rt,cc,ca);
-    const sw=[];this.scene.traverse(x=>{if(!x.isMesh||!x.visible)return;const m=Array.isArray(x.material)?x.material[0]:x.material;if(!m||m.visible===false)return;
+    const sw=[];this.scene.traverse(x=>{if(!x.isMesh||!x.visible)return;const m=Array.isArray(x.material)?x.material[0]:x.material;if(!m||m.visible===false||m===SHPOST)return;
       if(!(m.clippingPlanes&&m.clippingPlanes.length)){sw.push([x,x.material]);x.material=om;return}let n=nmCache.get(m.uuid);if(!n){n=om.clone();const cp=m.clippingPlanes&&m.clippingPlanes.length?m.clippingPlanes:null;n.side=cp?m.side:THREE.FrontSide;n.clippingPlanes=cp;nmCache.set(m.uuid,n);if(nmCache.size>4000)nmCache.clear()}n.visible=m.visible;n.colorWrite=m.colorWrite;n.depthWrite=m.depthWrite;sw.push([x,x.material]);x.material=n});
     const oc=r.getClearColor(new THREE.Color()),oa=r.getClearAlpha(),ac=r.autoClear;try{r.setRenderTarget(rt);r.autoClear=false;r.setClearColor(cc);r.setClearAlpha(ca||0);r.clear();this.scene.overrideMaterial=null;r.render(this.scene,this.camera)}finally{sw.forEach(([x,m])=>x.material=m);r.autoClear=ac;r.setClearColor(oc);r.setClearAlpha(oa)}};
   ao.output=THREE.SSAOPass.OUTPUT.Beauty;const grade=new THREE.ShaderPass(GradeShader);grade.uniforms.tAO.value=ao.blurRenderTarget.texture;comp.addPass(ao);comp.addPass(grade);let bokeh=null;if(THREE.BokehPass){bokeh=new THREE.BokehPass(scene,camera,{focus:2,aperture:0.0006,maxblur:0.006,width:4,height:4});bokeh.enabled=false;comp.addPass(bokeh)}
@@ -1092,7 +1092,14 @@ function buildRoom(r,root){
   const fl=new THREE.Mesh(floorGeo(r,r.w,r.d,cx,cz),floorMat(r));fl.rotation.x=-Math.PI/2;fl.position.set(cx,0.001,cz);fl.receiveShadow=true;fl.userData.floor=r.id;floors.push(fl);g.add(fl);
   const cm=new THREE.MeshStandardMaterial({color:lin(r.ceiling.colour),roughness:.95,side:THREE.DoubleSide,shadowSide:THREE.DoubleSide});
   const ce=new THREE.Mesh(new THREE.PlaneGeometry(r.w+0.02,r.d+0.02),cm);ce.rotation.x=Math.PI/2;ce.position.set(cx,r.h,cz);ce.castShadow=true;ce.receiveShadow=true;g.add(ce);ceilings.push(ce);
+  /* walls cast shadows from both faces: with back faces only, the sun's shadow edge sat on the inner wall plane and a bright stripe leaked up every inside corner */
+  [M.wall,M.upper].forEach(m=>{if(m)m.shadowSide=THREE.DoubleSide});
   const SG={};SIDES.forEach(s=>SG[s]=wallSide(g,r,s,M));
+  /* the outside corner squares between wall boxes are empty, so low sun leaked through and lit a bright stripe up every inside corner: fill them with shadow-only posts */
+  {const pm=SHPOST||(SHPOST=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false})),near=(s,end)=>openingsFor(r,s).some(o=>o.joined&&(end?o.u1>lineOf(r,s).L-0.2:o.u0<0.2));
+    [['N',0,'W',0,r.x-T/2,r.z-T/2],['N',1,'E',0,r.x+r.w+T/2,r.z-T/2],['S',0,'W',1,r.x-T/2,r.z+r.d+T/2],['S',1,'E',1,r.x+r.w+T/2,r.z+r.d+T/2]].forEach(([a,ae,b,be,x,z])=>{if(near(a,ae)||near(b,be))return;const p=new THREE.Mesh(new THREE.BoxGeometry(T+0.004,r.h+0.05,T+0.004),pm);p.position.set(x,(r.h+0.05)/2,z);p.castShadow=true;p.receiveShadow=false;p.userData.skip=1;g.add(p)})}
+  /* end caps only show when the wall they butt into is cut away; otherwise they peek through the corner seam as a light line */
+  {const wp=new THREE.Vector3();g.updateWorldMatrix(true,true);SIDES.forEach(s=>SG[s].traverse(o=>{if(o.userData.cap!==1)return;o.getWorldPosition(wp);let nb=null;SIDES.forEach(s2=>{if(s2===s||s2===OPP[s])return;const lo=lineOf(r,s2),d=s2==='N'||s2==='S'?Math.abs(wp.z-lo.line):Math.abs(wp.x-lo.line);if(d<T+0.05)nb=SG[s2]});if(nb){o.userData.nbG=nb;o.visible=false;CAPS.push(o)}}))}
   ['N','W'].forEach(s=>joinsOn(r,s).forEach(j=>{if(j.gap<0.005)return;const ns=s==='N',len=j.a1-j.a0,cxs=ns?(j.a0+j.a1)/2:r.x-j.gap/2,czs=ns?r.z-j.gap/2:(j.a0+j.a1)/2,pw=ns?len:j.gap+0.004,pd=ns?j.gap+0.004:len;
     const f=new THREE.Mesh(floorGeo(r,pw,pd,cxs,czs),floorMat(r));f.rotation.x=-Math.PI/2;f.position.set(cxs,0.001,czs);f.receiveShadow=true;g.add(f);
     const cs=new THREE.Mesh(new THREE.PlaneGeometry(pw,pd),cm);cs.rotation.x=Math.PI/2;cs.position.set(cxs,Math.min(r.h,j.b.h),czs);cs.castShadow=cs.receiveShadow=true;g.add(cs);ceilings.push(cs);
@@ -1118,7 +1125,7 @@ function disposeAll(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.ma
 function panelMigrate(){spec.rooms.forEach(r=>{const d=spec.designs[r.id];if(!d||!d.items)return;d.items.slice().forEach(it=>{if(it.type!=='panelling'||it.run||it.width<wallLen(r,it.wall)-0.05)return;const P=panelRunParts(r,it.wall);if(P.length<2)return;if(P.some(q=>q!==r&&!((spec.designs[q.id]||{}).items||[]).some(o=>o.type==='panelling'&&o.wall===it.wall)))panelSpread(r,it)})})}
 function build(){try{unifyGroups();panelMigrate()}catch(e){console.warn(e)}
   if(house){scene.remove(house);disposeAll(house)}mcache.forEach(m=>m.dispose());mcache=new Map();
-  roofBits=[];pendBits=[];roofPlanes={};wins=[];skyLights=[];ceilings=[];skies=[];pendantLights=[];shadeMats=[];fills=[];wallGroups=[];roomGroups=[];floors=[];doorZones=[];
+  roofBits=[];pendBits=[];roofPlanes={};wins=[];skyLights=[];ceilings=[];skies=[];pendantLights=[];shadeMats=[];fills=[];wallGroups=[];CAPS=[];roomGroups=[];floors=[];doorZones=[];
   house=new THREE.Group();scene.add(house);spec.rooms.forEach(r=>buildRoom(r,house));
   const b=bounds();ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.ShadowMaterial({opacity:0.32,transparent:true,depthWrite:false}));ground.rotation.x=-Math.PI/2;ground.position.set(b.cx,-0.02,b.cz);ground.receiveShadow=false;ground.visible=false;house.add(ground);
   
@@ -1202,7 +1209,7 @@ function roofVis(){const r=room(),orb=view.mode==='orbit',above=r&&camera.positi
   const c=camera.position,inside=groupRooms(r).some(q=>c.x>q.x+0.05&&c.x<q.x+q.w-0.05&&c.z>q.z+0.05&&c.z<q.z+q.d-0.05&&c.y<q.h);skies.forEach(k=>{k.visible=view.mode==='walk'||(view.mode!=='house'&&inside&&inView(k.userData.room))})}
 /* hide the walls between the camera and the room; a little hysteresis stops walls flickering on and off as the view swings past them */
 function cutVis(w,dd){const was=w.g.visible;return was?dd<0.35:dd<-0.05}
-function cutaway(){const c=camera.position;wallGroups.forEach(w=>{if(inView(w.room))w.g.visible=cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});panelBits.forEach(w=>{w.g.visible=view.mode==='walk'||!inView(w.room)||cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});const r=room();if(r){const below=c.y<r.h-0.05;ceilings.forEach(ce=>ce.visible=below&&ce.parent&&inView(ce.parent.userData.room))}}
+function cutaway(){const c=camera.position;wallGroups.forEach(w=>{if(inView(w.room))w.g.visible=cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});try{CAPS.forEach(o=>{if(!SV.hid.includes(o))o.visible=!o.userData.nbG.visible})}catch(e){}panelBits.forEach(w=>{w.g.visible=view.mode==='walk'||!inView(w.room)||cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});const r=room();if(r){const below=c.y<r.h-0.05;ceilings.forEach(ce=>ce.visible=below&&ce.parent&&inView(ce.parent.userData.room))}}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fxSize()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 let last=performance.now();
@@ -2140,6 +2147,8 @@ function doorsRow(g,it,S,M,W,y0,y1,z,o){const IF=!!(HC&&HC.d&&HC.d.inframe&&!o.n
   if(o.drawers){const dw=W<0.8?W:clamp(W*0.3,0.4,0.6);bays.push({w:dw,dr:true});rest-=dw}
   if(rest>0.05){const k=Math.max(1,Math.ceil(rest/1.0-1e-6));for(let i=0;i<k;i++)bays.push({w:rest/k})}
   let x=-W/2;const ki=knobIn(S);
+  /* overlay fronts: close the reveal at each end of the run so the dark door gap doesn't show as a black line */
+  if(!IF)[-1,1].forEach(sx=>box(g,0.005,y1-y0,0.008,sx*(W/2-0.0025),(y0+y1)/2,z+0.004,M.paint,false));
   if(IF){box(g,W,fr,0.021,0,y1-fr/2,z+0.0105,M.paint);box(g,W,fr,0.021,0,y0+fr/2,z+0.0105,M.paint);box(g,fr,y1-y0,0.021,-W/2+fr/2,(y0+y1)/2,z+0.0105,M.paint);box(g,fr,y1-y0,0.021,W/2-fr/2,(y0+y1)/2,z+0.0105,M.paint)}
   bays.forEach((B,bi)=>{const bx0=x,bx1=x+B.w;x=bx1;if(IF&&bi<bays.length-1)box(g,fr,y1-y0,0.021,bx1,(y0+y1)/2,z+0.0105,M.paint);
     const ox0=bx0+(IF?(bi===0?fr:fr/2):0),ox1=bx1-(IF?(bi===bays.length-1?fr:fr/2):0),oy0=y0+fr,oy1=y1-fr;
@@ -3130,7 +3139,8 @@ function buildDesign(){
           const gLo=me.start-(ql.start+ql.L),gHi=ql.start-(me.start+me.L);if(gLo>=-0.01&&gLo<0.4&&it.offset-it.width/2<0.03)ext.lo=Math.max(ext.lo,gLo/2+0.004);if(gHi>=-0.01&&gHi<0.4&&it.offset+it.width/2>L0-0.03)ext.hi=Math.max(ext.hi,gHi/2+0.004)});
         {const G=groupRooms(r);if(G.length>1){const ns=it.wall==='N'||it.wall==='S',ends=[['lo',me.start],['hi',me.start+me.L]];
           ends.forEach(([k,p])=>{if(ext[k]>0)return;if(k==='lo'?it.offset-it.width/2>0.03:it.offset+it.width/2<L0-0.03)return;const P=ns?[p,me.line]:[me.line,p];
-            if(G.some(q=>q!==r&&P[0]>q.x-0.2&&P[0]<q.x+q.w+0.2&&P[1]>q.z-0.2&&P[1]<q.z+q.d+0.2))ext[k]=0.125})}}
+            /* only bridge the joint when the same wall carries straight on in the next part; at an outside corner the panelling stops with the wall */
+            if(G.some(q=>{if(q===r)return false;const ql=lineOf(q,it.wall);if(Math.abs(ql.line-me.line)>0.05)return false;return k==='lo'?Math.abs(ql.start+ql.L-p)<0.2:Math.abs(ql.start-p)<0.2}))ext[k]=0.125})}}
         const trim={lo:false,hi:false};if(it.wall==='E'||it.wall==='W'){[['lo','N'],['hi','S']].forEach(([k,pw])=>{if(k==='lo'?it.offset-it.width/2>0.03:it.offset+it.width/2<L0-0.03)return;const Lp=wallLen(r,pw),cx=it.wall==='W'?0:Lp;
           if(d.items.some(o=>o.type==='panelling'&&o.wall===pw&&o.height>=it.height-0.01&&Math.abs((pw==='N'?0:0)+0)<1&&o.offset-o.width/2<=cx+0.03&&o.offset+o.width/2>=cx-0.03))trim[k]=true})}
         itG=Object.assign({},itG,{_cuts:cuts,_ext:F.flip?{l:ext.hi,r:ext.lo}:{l:ext.lo,r:ext.hi},_trim:F.flip?{l:trim.hi,r:trim.lo}:{l:trim.lo,r:trim.hi}})}
@@ -3922,7 +3932,7 @@ function tplIcon(t){const R=t.rooms,sl=R[0].slopes;const st='fill="#e9efec" stro
 /* 3D pictures of the empty room templates: built with the real room builder, cut away on the near sides */
 const TPLTH=new Map();let TPLQ=[],TPLBUSY=false;
 function tplThumb(t){const SAVE={spec,house,roofBits,pendBits,roofPlanes,wins,skyLights,ceilings,skies,pendantLights,shadeMats,fills,wallGroups,roomGroups,floors,doorZones};let url=null;const root=new THREE.Group();
-  try{spec=norm({property:{name:'t'},rooms:tplRooms(t,'Room'),designs:{}});roofBits=[];pendBits=[];roofPlanes={};wins=[];skyLights=[];ceilings=[];skies=[];pendantLights=[];shadeMats=[];fills=[];wallGroups=[];roomGroups=[];floors=[];doorZones=[];
+  try{spec=norm({property:{name:'t'},rooms:tplRooms(t,'Room'),designs:{}});roofBits=[];pendBits=[];roofPlanes={};wins=[];skyLights=[];ceilings=[];skies=[];pendantLights=[];shadeMats=[];fills=[];wallGroups=[];CAPS=[];roomGroups=[];floors=[];doorZones=[];
     spec.rooms.forEach(r=>buildRoom(r,root));
     const cam=new THREE.Vector3(1,1.05,1.25).normalize();
     wallGroups.forEach(w=>{if(w.nx*cam.x+w.nz*cam.z>0.15)w.g.visible=false});ceilings.forEach(c=>c.visible=false);(skies||[]).forEach(c=>c.visible=false);
@@ -3986,7 +3996,7 @@ function rdyPlan(r,end){const T=RTYPES.find(x=>x.id===RDY.type),I=RDY.inc,G=RDY.
   const tallX=o=>Object.assign({},G==='grand'?{height:9}:{},o?{opts:o}:{}),tallO=G==='grand'?{cornice:true}:{};
   /* kitchen rules: tall and wall cupboards share one top line; Classic and Grand close the top with their own cornice (to the ceiling when Grand) */
   const th=THEMES.find(x=>x.id===RDY.theme),cst=th.corn||'cove',csz=G==='grand'?0.08:0.06,kc=G!=='simple',cdr=kc?cabCornDrop(cst,csz):0;
-  const Tl=Math.min(2.35,G==='grand'?r.h-cdr-0.004:Math.min(2.2,r.h-cdr-0.12)),upH=clamp(Tl-1.45,0.5,0.9),KX=o=>Object.assign({carry:false},o);
+  const Tl=Math.min(2.35,G==='grand'?r.h-cdr+0.0015:Math.min(2.2,r.h-cdr-0.12)),upH=clamp(Tl-1.45,0.5,0.9),KX=o=>Object.assign({carry:false},o);
   const ups=(s,a,b)=>{const L=wallLen(r,s);if(a<0.7)a=0.02;if(b>L-0.7)b=L-0.02;/* wall cupboards run on into the corner to meet the next run */rdySegs(r,s,true).forEach(([p,q])=>{const lo=Math.max(a,p),hi=Math.min(b,q);if(hi-lo>=0.4)rdyRun(r,placed,'wallUnit',s,lo,hi,KX({height:upH,opts:{glazed:!!I.glazed,cornice:kc}}),0.4)})};
   if(RDY.type==='utility'){/* boot room + laundry rules: bench by the entrance, flanked by tall cupboards; laundry stacked in tall housing; one long uninterrupted worktop for folding */
     const doors=[];SIDES.forEach(s=>openingsFor(r,s).filter(o=>o.kind==='door'&&!o.joined).forEach(o=>doors.push([s,o])));
