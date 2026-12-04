@@ -365,7 +365,7 @@ html.hx #wpop .pe-ck,html.hx #wpop .pe-f{color:var(--ink)}html.hx #wpop .pe-f{co
 #dpane .pp .olist{display:flex;flex-direction:column;gap:4px}#dpane .pp .orow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}#dpane .pp .orow button{height:28px;min-height:0;padding:0 10px}
 #dpane .pp details[data-pacc=layout] .row button{height:32px;min-height:0;border-radius:999px;padding:0 12px;font-size:13px}
 .hgrid .hbrand{grid-column:1/-1;margin:8px 0 0;font-size:12.5px;color:var(--mute);font-weight:600}.hgrid .hbrand small{font-weight:400;opacity:.8}
-.lcard .lpic.lph{padding:0;overflow:hidden;background:#f3f1ec}.lcard .lpic.lph img{width:100%;height:100%;object-fit:contain;display:block}
+.lcard .lpic.lph{padding:0;overflow:hidden;background:#e6e1d8}.lcard .lpic.lph img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 </head>
 <body>
@@ -693,11 +693,17 @@ const THC=new Map();let THQ=[],THBUSY=false,THRT=null;
 function thumbItem(e,r){if(e.kind==='sec'||e.kind==='addsec'){const t=e.key;return fixItem({type:'joinery',wall:'N',offset:wallLen(r,'N')/2,height:t==='windowSeat'?0.5:Math.min(2.3,joineryH(r)),zones:[zdef(t)]},r)}
   if(e.kind==='furn'){const[ty,lk]=String(e.id||'').startsWith('furn:')?e.id.slice(5).split('@'):e.key.split('@');let it=fixItem({type:ty,wall:'N',offset:wallLen(r,'N')/2},r);if(it&&lk)it=fixItem(Object.assign({},it,{look:lk},ty==='divider'?{width:DVTH[lk]||it.width}:{}),r)||it;if(it&&ty==='panelling')it=fixItem(Object.assign({},it,{width:Math.min(1.6,it.width)}),r)||it;return it}return null}
 function thumbRender(it,S){const sc=new THREE.Scene(),g=new THREE.Group();sc.add(g);const IM=itemMats(S,it),hc=HC;HC=null;try{(GEN[it.type]||GEN.cabinet)(g,it,S,IM)}finally{HC=hc;SLOPECTX=null;PLH=null}
-  sc.add(new THREE.HemisphereLight(0xffffff,0xd9d2c6,0.75));const dl=new THREE.DirectionalLight(0xfff6ea,1.05);dl.position.set(-1.5,3,4);sc.add(dl);const fl=new THREE.DirectionalLight(0xe8eef5,0.35);fl.position.set(3,1,2);sc.add(fl);
+  sc.add(new THREE.HemisphereLight(0xfffaf2,0x8f877c,0.32));const dl=new THREE.DirectionalLight(0xfff3e4,0.62);dl.position.set(-1.6,3,3.2);sc.add(dl);const fl=new THREE.DirectionalLight(0xdfe7f0,0.16);fl.position.set(3,1,2);sc.add(fl);
   g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g);if(bb.isEmpty())return null;const ct=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
-  const W=480,H=360,cam=new THREE.PerspectiveCamera(30,W/H,0.05,50),dir=new THREE.Vector3(0.42,0.22,1).normalize(),rad=sz.length()/2,dist=rad/Math.sin(THREE.MathUtils.degToRad(15))*1.02;cam.position.copy(ct).addScaledVector(dir,dist);cam.lookAt(ct);
+  const W=520,H=300,cam=new THREE.PerspectiveCamera(30,W/H,0.05,50),dir=new THREE.Vector3(0.42,0.22,1).normalize(),rad=sz.length()/2,dist=rad/Math.sin(THREE.MathUtils.degToRad(15))*1.02;cam.position.copy(ct).addScaledVector(dir,dist);cam.lookAt(ct);cam.updateMatrixWorld();
+  /* frame it: project the box, then pan and zoom so the piece sits centred and fills most of the card */
+  {let x0=1,x1=-1,y0=1,y1=-1;for(let i=0;i<8;i++){const v=new THREE.Vector3(i&1?bb.max.x:bb.min.x,i&2?bb.max.y:bb.min.y,i&4?bb.max.z:bb.min.z).project(cam);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
+   const s=Math.min(0.84/((x1-x0)/2),0.8/((y1-y0)/2)),vw=W/s,vh=H/s,cx=((x0+x1)/2+1)/2*W,cy=(1-(y0+y1)/2)/2*H;cam.setViewOffset(W,H,cx-vw/2,cy-vh/2,vw,vh)}
+  /* soft shadow on the floor under it */
+  {const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,4,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.38)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
+   const sh=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.25,sz.z*1.6+0.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(ct.x,bb.min.y+0.002,ct.z);sc.add(sh)}
   if(!THRT){THRT=new THREE.WebGLRenderTarget(W,H,{format:THREE.RGBAFormat,encoding:THREE.sRGBEncoding})}const prev=renderer.getRenderTarget(),pc=renderer.getClearColor(new THREE.Color()),pa=renderer.getClearAlpha(),ps=renderer.shadowMap.enabled,ple=renderer.localClippingEnabled;
-  let url=null;try{renderer.shadowMap.enabled=false;renderer.setRenderTarget(THRT);renderer.setClearColor(0xf3f1ec,1);renderer.clear();renderer.render(sc,cam);const px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(THRT,0,0,W,H,px);
+  let url=null;try{renderer.shadowMap.enabled=false;renderer.setRenderTarget(THRT);renderer.setClearColor(0xe6e1d8,1);renderer.clear();renderer.render(sc,cam);const px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(THRT,0,0,W,H,px);
     const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),id=x.createImageData(W,H);for(let y=0;y<H;y++)id.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(id,0,0);
     const o=document.createElement('canvas');o.width=W/2;o.height=H/2;o.getContext('2d').drawImage(c,0,0,W/2,H/2);url=o.toDataURL('image/jpeg',0.86)}
   finally{renderer.setRenderTarget(prev);renderer.setClearColor(pc,pa);renderer.shadowMap.enabled=ps;sc.traverse(n=>{if(n.geometry)n.geometry.dispose()})}return url}
