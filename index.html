@@ -365,6 +365,7 @@ html.hx #wpop .pe-ck,html.hx #wpop .pe-f{color:var(--ink)}html.hx #wpop .pe-f{co
 #dpane .pp .olist{display:flex;flex-direction:column;gap:4px}#dpane .pp .orow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}#dpane .pp .orow button{height:28px;min-height:0;padding:0 10px}
 #dpane .pp details[data-pacc=layout] .row button{height:32px;min-height:0;border-radius:999px;padding:0 12px;font-size:13px}
 .hgrid .hbrand{grid-column:1/-1;margin:8px 0 0;font-size:12.5px;color:var(--mute);font-weight:600}.hgrid .hbrand small{font-weight:400;opacity:.8}
+.lcard .lpic.lph{padding:0;overflow:hidden;background:#f3f1ec}.lcard .lpic.lph img{width:100%;height:100%;object-fit:contain;display:block}
 </style>
 </head>
 <body>
@@ -687,6 +688,22 @@ var REFL=null;function reflUpdate(){if(REFL){scene.remove(REFL);REFL.getRenderTa
   R.material.transparent=true;R.material.depthWrite=false;R.rotation.x=-Math.PI/2;R.position.y=0.0015;R.renderOrder=1;R.userData.noAO=1;R.userData.skip=1;const ob=R.onBeforeRender;let fr=-1;R.onBeforeRender=function(a,b,c){const f=a.info.render.frame;if(f===fr||!FX.on)return;fr=f;const was=new Map();scene.traverse(o=>{if(o.isMesh&&o.userData&&o.userData.noRefl&&o.visible){was.set(o,1);o.visible=false}});try{ob.call(this,a,b,c)}finally{was.forEach((v,o)=>o.visible=true)}};scene.add(R);REFL=R}
 let BSH=null;function baseShadowMat(){if(BSH)return BSH;const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(0,0,0,.42)');g.addColorStop(.35,'rgba(0,0,0,.14)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,4,64);BSH=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2});return BSH}
 function baseShadow(g,it){if(it.type==='panelling'||(it.elev||0)>0.02)return;const W=it.width,D=it.depth||0.5,m=new THREE.Mesh(new THREE.PlaneGeometry(W+0.04,0.09),baseShadowMat());m.rotation.x=-Math.PI/2;m.position.set(0,0.0012,D+0.045);m.userData.noAO=1;m.userData.noRefl=1;m.renderOrder=2;g.add(m)}
+/* ---------- library pictures: each catalogue piece rendered in 3D, in the room's style ---------- */
+const THC=new Map();let THQ=[],THBUSY=false,THRT=null;
+function thumbItem(e,r){if(e.kind==='sec'||e.kind==='addsec'){const t=e.key;return fixItem({type:'joinery',wall:'N',offset:wallLen(r,'N')/2,height:t==='windowSeat'?0.5:Math.min(2.3,joineryH(r)),zones:[zdef(t)]},r)}
+  if(e.kind==='furn'){const[ty,lk]=String(e.id||'').startsWith('furn:')?e.id.slice(5).split('@'):e.key.split('@');let it=fixItem({type:ty,wall:'N',offset:wallLen(r,'N')/2},r);if(it&&lk)it=fixItem(Object.assign({},it,{look:lk},ty==='divider'?{width:DVTH[lk]||it.width}:{}),r)||it;if(it&&ty==='panelling')it=fixItem(Object.assign({},it,{width:Math.min(1.6,it.width)}),r)||it;return it}return null}
+function thumbRender(it,S){const sc=new THREE.Scene(),g=new THREE.Group();sc.add(g);const IM=itemMats(S,it),hc=HC;HC=null;try{(GEN[it.type]||GEN.cabinet)(g,it,S,IM)}finally{HC=hc;SLOPECTX=null;PLH=null}
+  sc.add(new THREE.HemisphereLight(0xffffff,0xd9d2c6,0.75));const dl=new THREE.DirectionalLight(0xfff6ea,1.05);dl.position.set(-1.5,3,4);sc.add(dl);const fl=new THREE.DirectionalLight(0xe8eef5,0.35);fl.position.set(3,1,2);sc.add(fl);
+  g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g);if(bb.isEmpty())return null;const ct=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
+  const W=480,H=360,cam=new THREE.PerspectiveCamera(30,W/H,0.05,50),dir=new THREE.Vector3(0.42,0.22,1).normalize(),rad=sz.length()/2,dist=rad/Math.sin(THREE.MathUtils.degToRad(15))*1.02;cam.position.copy(ct).addScaledVector(dir,dist);cam.lookAt(ct);
+  if(!THRT){THRT=new THREE.WebGLRenderTarget(W,H,{format:THREE.RGBAFormat,encoding:THREE.sRGBEncoding})}const prev=renderer.getRenderTarget(),pc=renderer.getClearColor(new THREE.Color()),pa=renderer.getClearAlpha(),ps=renderer.shadowMap.enabled,ple=renderer.localClippingEnabled;
+  let url=null;try{renderer.shadowMap.enabled=false;renderer.setRenderTarget(THRT);renderer.setClearColor(0xf3f1ec,1);renderer.clear();renderer.render(sc,cam);const px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(THRT,0,0,W,H,px);
+    const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),id=x.createImageData(W,H);for(let y=0;y<H;y++)id.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(id,0,0);
+    const o=document.createElement('canvas');o.width=W/2;o.height=H/2;o.getContext('2d').drawImage(c,0,0,W/2,H/2);url=o.toDataURL('image/jpeg',0.86)}
+  finally{renderer.setRenderTarget(prev);renderer.setClearColor(pc,pa);renderer.shadowMap.enabled=ps;sc.traverse(n=>{if(n.geometry)n.geometry.dispose()})}return url}
+function thumbFor(e){const r=room();if(!r)return null;const d=design(r),S=styleOf(d.style),k=e.id+'|'+(d.style||'')+'|'+(S.paint||'')+'|'+(S.door||'');if(THC.has(k))return THC.get(k);THQ=THQ.filter(q=>q[0]!==k);THQ.unshift([k,e]);if(!THBUSY){THBUSY=true;setTimeout(thumbPump,30)}return null}
+function thumbPump(){const job=THQ.shift();if(!job){THBUSY=false;return}const[k,e]=job;if(!THC.has(k)){let url=null;try{const r=room(),d=design(r),S=styleOf(d.style),it=thumbItem(e,r);if(it)url=thumbRender(it,S)}catch(err){console.warn('thumb',e.id,err)}THC.set(k,url);
+    if(url)document.querySelectorAll('.lcard[data-lib="'+CSS.escape(e.id)+'"] .lpic').forEach(p=>{p.innerHTML=`<img src="${url}" alt="">`;p.classList.add('lph')})}setTimeout(thumbPump,16)}
 function box(g,w,h,d,x,y,z,m,cast=true){const me=new THREE.Mesh(RBOXR&&Math.min(w,h,d)>RBOXR*2.6?rboxGeo(w,h,d,RBOXR):new THREE.BoxGeometry(Math.max(w,0.001),Math.max(h,0.001),Math.max(d,0.001)),m);me.position.set(x,y,z);me.castShadow=cast;me.receiveShadow=true;g.add(me);return me}
 
 /* procedural textures */
@@ -1400,7 +1417,7 @@ $('#bTime').onclick=()=>{view.mood=MOODS[(MOODS.indexOf(moodOf())+1)%MOODS.lengt
     else if(acat==='for'){list=sugg;title=`Suggested for ${esc(P.name)}`}
     else if(acat==='recent'){list=rec;title='Recently used'}
     else{list=E.filter(e=>e.cat===acat);title=esc((CATS.find(x=>x[0]===acat)||['',''])[1])}
-    const card=e=>`<button class="lcard" data-lib="${esc(e.id)}" data-lk="${e.kind}"><span class="lpic">${e.thumb?`<img src="${esc(e.thumb)}" alt="">`:ICO(e.key)}</span><span class="lname">${esc(e.name)}</span>${e.sub?`<span class="lsub">${esc(e.sub)}</span>`:''}<span class="lfoot"><span class="ltag ${e.kind==='sec'||e.kind==='addsec'?'lj':e.kind==='saved'?'ls':''}">${esc(e.tag)}</span>${e.price?`<span class="lpr">from ${money(e.price)}</span>`:''}</span></button>`;
+    const card=e=>{const tu=e.thumb||((e.kind==='sec'||e.kind==='addsec'||e.kind==='furn')?thumbFor(e):null);return`<button class="lcard" data-lib="${esc(e.id)}" data-lk="${e.kind}"><span class="lpic${tu?' lph':''}">${tu?`<img src="${esc(tu)}" alt="">`:ICO(e.key)}</span><span class="lname">${esc(e.name)}</span>${e.sub?`<span class="lsub">${esc(e.sub)}</span>`:''}<span class="lfoot"><span class="ltag ${e.kind==='sec'||e.kind==='addsec'?'lj':e.kind==='saved'?'ls':''}">${esc(e.tag)}</span>${e.price?`<span class="lpr">from ${money(e.price)}</span>`:''}</span></button>`};
     const empty=acat==='saved'&&!q?'<p class="note">Nothing saved yet. Select a piece and use <b>Save to library</b> to keep it here for future rooms.</p>':'<p class="note">Nothing matches. Try another word, or pick a section on the left.</p>';
     ap.style.visibility='hidden';ap.className='libpanel';ap.innerHTML=`<button class="x hpx" data-act="aclose" aria-label="Close">×</button><div class="ed hp"><h3>Add to ${esc(r.name)}</h3>
     <div class="lsearch"><input type="search" data-lq placeholder="Search the library: wardrobe, bunk, glass…" value="${esc(aq)}" aria-label="Search the library"></div>
