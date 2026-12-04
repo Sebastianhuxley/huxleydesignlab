@@ -2134,12 +2134,21 @@ function openAll(v){if(!designGroup)return;designGroup.traverse(o=>{if(o.userDat
 function openSet(on){OPENM=on;$('#bOpen').setAttribute('aria-pressed',on);$('#openBar').hidden=!on;cv.style.cursor='';if(!on){openAll(0);if(openHelper){scene.remove(openHelper);openHelper=null}}else{sel=null;hsel=null;try{updateSel()}catch(e){}['#hpop','#fpop','#xpop','#gpop','#tpop','#rpop'].forEach(q=>{const el=$(q);if(el)el.hidden=true})}}
 /* how far in from the edge a door knob sits: centred on the stile, never tighter than a comfortable finger clearance */
 function knobIn(S){const f=DOORF[S.door];return f?Math.max(f/2+0.004,0.04):0.045}
-function doorsRow(g,it,S,M,W,y0,y1,z,o){const n=Math.max(1,Math.round(W/0.5)),bw=W/n;
-  for(let i=0;i<n;i++){const x0=-W/2+i*bw,x1=x0+bw;
-    if(o.drawers&&i===0){for(let k=0;k<3;k++){const a=y0+(y1-y0)*k/3,b=y0+(y1-y0)*(k+1)/3,f=front(g,x0,x1,a,b,z,S,M);handle(g,(x0+x1)/2,b-0.06,f,S,M,false)}continue}
-    const parts=o.split?[[y0,y1-0.42],[y1-0.42,y1]]:[[y0,y1]];
-    parts.forEach(([a,b],pi)=>{const f=front(g,x0,x1,a,b,z,S,M,o.glazed||S.glaze||false);const right=n===1||(n%2===1&&i===n-1&&n>1?false:i%2===0),ki=knobIn(S);
-      const hy=pi===1?a+0.08:o.hy==='top'?b-0.08:o.hy==='bottom'?a+0.08:clamp(1.05,a+0.2,b-0.2);handle(g,right?x1-ki:x0+ki,hy,f,S,M,true)})}}
+/* fronts laid out as real units: a drawer stack, then bays 0.3-1.0 m wide (single door up to 65 cm, pairs above);
+   in-frame cabinetry gets a painted face frame with the doors set inside it, flush */
+function doorsRow(g,it,S,M,W,y0,y1,z,o){const IF=!!(HC&&HC.d&&HC.d.inframe&&!o.noFrame),fr=IF?0.045:0,bays=[];let rest=W;
+  if(o.drawers){const dw=W<0.8?W:clamp(W*0.3,0.4,0.6);bays.push({w:dw,dr:true});rest-=dw}
+  if(rest>0.05){const k=Math.max(1,Math.ceil(rest/1.0-1e-6));for(let i=0;i<k;i++)bays.push({w:rest/k})}
+  let x=-W/2;const ki=knobIn(S);
+  if(IF){box(g,W,fr,0.021,0,y1-fr/2,z+0.0105,M.paint);box(g,W,fr,0.021,0,y0+fr/2,z+0.0105,M.paint);box(g,fr,y1-y0,0.021,-W/2+fr/2,(y0+y1)/2,z+0.0105,M.paint);box(g,fr,y1-y0,0.021,W/2-fr/2,(y0+y1)/2,z+0.0105,M.paint)}
+  bays.forEach((B,bi)=>{const bx0=x,bx1=x+B.w;x=bx1;if(IF&&bi<bays.length-1)box(g,fr,y1-y0,0.021,bx1,(y0+y1)/2,z+0.0105,M.paint);
+    const ox0=bx0+(IF?(bi===0?fr:fr/2):0),ox1=bx1-(IF?(bi===bays.length-1?fr:fr/2):0),oy0=y0+fr,oy1=y1-fr;
+    if(B.dr){const n=3,rl=IF?fr*0.6:0;for(let k=0;k<n;k++){const a=oy0+(oy1-oy0)*k/n+(k?rl/2:0),b=oy0+(oy1-oy0)*(k+1)/n-(k<n-1?rl/2:0);if(IF&&k<n-1)box(g,ox1-ox0,rl,0.021,(ox0+ox1)/2,b+rl/2,z+0.0105,M.paint);const f=front(g,ox0,ox1,a,b,z,S,M);handle(g,(ox0+ox1)/2,(a+b)/2,f,S,M,false)}return}
+    const nd=ox1-ox0>0.65?2:1,dw=(ox1-ox0)/nd,parts=o.split?[[oy0,oy1-0.42],[oy1-0.42,oy1]]:[[oy0,oy1]];
+    for(let d=0;d<nd;d++){const dx0=ox0+d*dw,dx1=dx0+dw;
+      /* pairs open from the middle; a single door hinges on the side nearest the end of the run */
+      const kr=nd===2?d===0:bays.length===1?true:bi>=bays.length/2?false:true;
+      parts.forEach(([a,b],pi)=>{const f=front(g,dx0,dx1,a,b,z,S,M,o.glazed||S.glaze||false);const hy=pi===1?a+0.08:o.hy==='top'?b-0.08:o.hy==='bottom'?a+0.08:clamp(1.05,a+0.2,b-0.2);handle(g,kr?dx1-ki:dx0+ki,hy,f,S,M,true)})}})}
 const GEN={
   panelling(g,it,S,M){const W=it.width,H=it.height,E=it._ext||{l:0,r:0},A=-W/2-E.l,B=W/2+E.r,cuts=(it._cuts||[]).filter(c=>c.x1>A&&c.x0<B),xs=[A,B];cuts.forEach(c=>{xs.push(clamp(c.x0,A,B),clamp(c.x1,A,B))});xs.sort((a,b)=>a-b);
     const segs=[];for(let i=0;i<xs.length-1;i++){const a=xs[i],b=xs[i+1];if(b-a<0.1)continue;const m=(a+b)/2,cv=cuts.filter(c=>m>c.x0&&m<c.x1);const top=cv.length?Math.min(H,...cv.map(c=>c.y)):H;if(top>0.2)segs.push([a,b,top])}
@@ -3489,7 +3498,7 @@ function renderDesign(){const el=$('#dpane'),r=room();{const cP=view.mode!=='hou
   const fName=(floorPal(r.floor.type).find(([n,c])=>c.toLowerCase()===String(r.floor.colour).toLowerCase())||[''])[0];
   el.innerHTML=`<p class="note dlead">Room-wide settings for <b>${esc(r.name)}</b>. To change a single piece, click it in 3D.</p>
   ${dAcc('scheme','Colour scheme',S.name,`<div class="sw">${C.styles.map(s=>`<button data-style="${esc(s.id)}" aria-pressed="${s.id===S.id}"><i style="background:${esc(s.paint)}"></i>${esc(s.name)}</button>`).join('')}</div>`)}
-  ${dAcc('doors','Doors & drawer fronts',DOORN[door]||door,`<div class="tgrid">${DOORS.map(k=>`<button data-rdoor="${k}" aria-pressed="${door===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(k)}</i>${DOORN[k]}</button>`).join('')}</div>`)}
+  ${dAcc('doors','Doors & drawer fronts',DOORN[door]||door,`<div class="tgrid">${DOORS.map(k=>`<button data-rdoor="${k}" aria-pressed="${door===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(k)}</i>${DOORN[k]}</button>`).join('')}</div><label class="opt" style="margin-top:10px"><input type="checkbox" data-rinframe ${d.inframe?'checked':''}> In-frame: doors set inside a painted face frame</label>`)}
   ${dAcc('panels','Wall panelling',pans.length?(PANK.find(x=>x[0]===pk)||[0,''])[1]:'None yet',`${pans.length?'':'<p class="note" style="margin:0 0 8px">No panelling in this room yet. Pick a style to panel every wall.</p>'}<div class="tgrid">${PANK.map(([k,l,ic])=>`<button data-rpan="${k}" aria-pressed="${pk===k}"><i style="width:30px;height:38px;border:0;display:grid;place-items:center">${doorIcon(ic)}</i>${l}</button>`).join('')}</div>${pans.length?`<div class="row" style="margin-top:8px"><button data-act="rpanh" data-h="dado">Dado height</button><button data-act="rpanh" data-h="full">Full height</button><button data-act="rpanoff">Remove panelling</button></div>`:''}`)}
   ${dAcc('walls','Walls',wpName?(/wallpaper/i.test(wpName)?wpName:wpName+' wallpaper'):wcName,`<p class="klab">Paint</p><div class="sw">${WALLPAL.map(([n,c])=>`<button data-wcol="${c}" aria-pressed="${!wpName&&c.toLowerCase()===String(wc).toLowerCase()}"><i style="background:${c}"></i>${n}</button>`).join('')}<label class="fcust" title="Any colour"><input type="color" data-wcolor value="${esc(wc)}"> Custom</label></div>
     <p class="klab">Wallpaper</p><div class="row"><select data-wpaper style="flex:1">${['none','stripes','gingham','dots','stars','floral','clouds','scallops'].map(k=>`<option value="${k}" ${wp===k?'selected':''}>${k==='none'?'No wallpaper':BACKN[k]}</option>`).join('')}${WPLIB.map(w=>`<option value="u:${w.id}" ${wp==='u:'+w.id?'selected':''}>${esc(w.name)}${w.supplier?' · '+esc(w.supplier):''}</option>`).join('')}</select><button data-act="rwpup">Upload…</button></div>${wpName&&groupRooms(r).some(q=>SIDES.some(sd=>q.slopes&&q.slopes[sd]&&q.slopes[sd].on))?`<label class="opt" style="margin-top:8px"><input type="checkbox" data-wpslope ${r.paper.slopes!==false?'checked':''}> Paper the sloped ceilings too</label>`:''}`)}
@@ -3580,6 +3589,7 @@ $('#dpane').addEventListener('change',e=>{const t=e.target,r=room();if(!r)return
   if(t.dataset.pcarry!==undefined){pieceMut(it=>{if(t.checked)delete it.carry;else it.carry=false});return}
   if(t.dataset.wpaper!==undefined){setRoomWalls(r,null,t.value);return}
   if(t.dataset.wpslope!==undefined){groupRooms(r).forEach(q=>q.paper.slopes=t.checked);spec=norm(spec);save();build();syncJson();return}
+  if(t.dataset.rinframe!==undefined){groupRooms(r).forEach(q=>{design(q).inframe=t.checked});save();buildDesign();renderDesign();return}
   if(t.dataset.rwth!==undefined){setRoomWt(r,'uh',(+t.value)/100);return}
   if(t.dataset.pwth!==undefined){pieceMut(it=>{it.wt=Object.assign({},it.wt,{uh:(+t.value)/100})});return}
   if(t.dataset.wcolor!==undefined){setRoomWalls(r,t.value);return}
@@ -3954,10 +3964,10 @@ const RTYPES=[
  {id:'play',name:'Playroom',sub:'den, shop counter, shelves',hero:'sec:shop',proj:'playroom',inc:[['shop','Shop counter',1],['nook','Reading nook',1],['shelves','Bookshelves',1]]},
  {id:'library',name:'Reading nook & library',sub:'window seat between bookcases',hero:'sec:nook',proj:'nook',inc:[['shelves','Extra bookcases',1]]}];
 const THEMES=[
- {id:'traditional',name:'Traditional',sub:'Shaker doors, brass knobs, ogee cornice',door:'shaker',h:'knob',fin:'brass',plate:'round',corn:'ogee',plinth:'skirting',pan:'shaker',wall:'#d9d0c1',floor:'wood',sch:['shaker','highland','coastal']},
- {id:'country',name:'Country house',sub:'Beaded shaker, aged brass, Georgian cornice',door:'beaded',h:'hh_hampton',fin:'agedbrass',plate:'square',corn:'stepped',plinth:'skirting',pan:'shaker',wall:'#cfd6c4',floor:'herringbone',sch:['storybook','highland','shaker']},
- {id:'period',name:'Victorian',sub:'Two-panel doors, nickel, deep cornice',door:'twopanel',h:'hh_barrington',fin:'polnickel',plate:'long',corn:'victorian',plinth:'skirting',pan:'shaker',wall:'#3f5a4c',floor:'herringbone',sch:['highland','midnight','shaker']},
- {id:'cottage',name:'Cottage',sub:'Tongue & groove, cup handles',door:'beadboard',h:'cup',fin:'antique',corn:'cove',plinth:'skirting',pan:'tg',wall:'#ece6dc',floor:'wood',sch:['cottage','storybook','coastal']},
+ {id:'traditional',inframe:true,name:'Traditional',sub:'Shaker doors, brass knobs, ogee cornice',door:'shaker',h:'knob',fin:'brass',plate:'round',corn:'ogee',plinth:'skirting',pan:'shaker',wall:'#d9d0c1',floor:'wood',sch:['shaker','highland','coastal']},
+ {id:'country',inframe:true,name:'Country house',sub:'Beaded shaker, aged brass, Georgian cornice',door:'beaded',h:'hh_hampton',fin:'agedbrass',plate:'square',corn:'stepped',plinth:'skirting',pan:'shaker',wall:'#cfd6c4',floor:'herringbone',sch:['storybook','highland','shaker']},
+ {id:'period',inframe:true,name:'Victorian',sub:'Two-panel doors, nickel, deep cornice',door:'twopanel',h:'hh_barrington',fin:'polnickel',plate:'long',corn:'victorian',plinth:'skirting',pan:'shaker',wall:'#3f5a4c',floor:'herringbone',sch:['highland','midnight','shaker']},
+ {id:'cottage',inframe:true,name:'Cottage',sub:'Tongue & groove, cup handles',door:'beadboard',h:'cup',fin:'antique',corn:'cove',plinth:'skirting',pan:'tg',wall:'#ece6dc',floor:'wood',sch:['cottage','storybook','coastal']},
  {id:'modern',name:'Modern',sub:'Flat doors, slim black bars',door:'slab',h:'bar',fin:'black',corn:null,plinth:'recess',pan:null,wall:'#f4f3ef',floor:'wideplank',sch:['modern','midnight']},
  {id:'german',name:'German handleless',sub:'Sleek slab doors with edge pulls',door:'slab',h:'edge',fin:'dullnickel',corn:null,plinth:'recess',pan:null,wall:'#f4f3ef',floor:'tile',sch:['modern','oak','scandi']},
  {id:'scandi',name:'Scandi',sub:'Pale oak, cut-out pulls, slatted walls',door:'slab',h:'cutout',fin:'oak',corn:null,plinth:'flush',pan:'slats',wall:'#ece6dc',floor:'wideplank',sch:['scandi','oak']},
@@ -4021,7 +4031,7 @@ function rdyCorners(r,placed){const out=[];placed.forEach(A=>{if(A.type!=='cabin
     else if(blinds.length){const L=out[out.length-1];if(L&&L.opts.blind){}}});return out}
 function rdyBuild(){const r0=room();if(!r0)return;const T=RTYPES.find(x=>x.id===RDY.type),th=THEMES.find(x=>x.id===RDY.theme),G=RDY.grand,C=cat(),I=RDY.inc;
   ['cabinet','wallUnit','tall','bench','shelving','desk','wardrobe','windowSeat','joinery'].forEach(k=>{if(!C.items[k]&&MASTER[k]){C.items[k]=clone(MASTER[k]);saveCats()}});
-  groupRooms(r0).forEach(q=>{const dq=design(q);dq.items=[];dq.door=th.door;dq.plinth=th.plinth;dq.style=rdyScheme();dq.ccorn=th.corn||'cove';dq.ccs=G==='grand'?0.08:0.06;
+  groupRooms(r0).forEach(q=>{const dq=design(q);dq.items=[];dq.door=th.door;dq.plinth=th.plinth;dq.style=rdyScheme();dq.ccorn=th.corn||'cove';dq.inframe=!!th.inframe;dq.ccs=G==='grand'?0.08:0.06;
     dq.hs=Object.assign({},dq.hs,{type:th.h,finish:th.fin,size:G==='grand'?'l':G==='simple'?'s':'m',plate:G!=='simple'&&th.plate&&/knob|disc|hh_/.test(th.h)?th.plate:'none'});
     q.coving.present=!!(I.cornice&&th.corn);if(q.coving.present){q.coving.style=th.corn;q.coving.size=G==='grand'?0.14:0.1}
     q.walls.colour=th.wall;q.paper.kind='none';q.floor={type:th.floor,colour:floorPal(th.floor)[0][1]};if(q.confidence){q.confidence.walls='edited';q.confidence.coving='edited'}});
