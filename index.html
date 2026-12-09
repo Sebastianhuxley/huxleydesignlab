@@ -622,7 +622,7 @@ Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:0.5,fa
 scene.add(sun,sun.target);
 const key=new THREE.SpotLight(0xfff3e4,0,0,0.95,0.85,1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-0.00025;key.shadow.normalBias=0.006;key.shadow.camera.near=0.3;key.shadow.camera.far=14;scene.add(key,key.target);
 /* daylight through the windows: a soft, shadow-casting wash from each of the two biggest windows that fades with distance, so the room is bright by the glass and darker away from it */
-const WSPOTS=[0,1].map(()=>{const l=new THREE.SpotLight(0xf3f5fb,0,9,1.2,1,1.7);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-0.0004;l.shadow.normalBias=0.02;l.shadow.radius=8;l.shadow.camera.near=0.4;l.shadow.camera.far=12;scene.add(l,l.target);return l});
+const WSPOTS=[0,1].map(()=>{const l=new THREE.SpotLight(0xf3f5fb,0,9,1.2,1,1.7);l.castShadow=false;/* soft sky light has no hard edges: the sun alone casts crisp shadows */l.shadow.mapSize.set(1024,1024);l.shadow.bias=-0.0004;l.shadow.normalBias=0.02;l.shadow.radius=8;l.shadow.camera.near=0.4;l.shadow.camera.far=12;scene.add(l,l.target);return l});
 function aimWin(r){const md=moodOf(),k={day:1.75,golden:1.0,dusk:0.25,night:0}[md]||0;WSPOTS.forEach(l=>l.intensity=0);if(!r||!k)return;house&&house.updateMatrixWorld(true);
   const ws=wins.filter(w=>groupRooms(r).some(q=>q.id===w.r.id)&&w.o.y1-w.o.y0>0.25).sort((a,b)=>b.area-a.area).slice(0,2);
   ws.forEach((w,i)=>{const u=(w.o.u0+w.o.u1)/2,y=(w.o.y0+w.o.y1)/2,p0=w.g.localToWorld(new THREE.Vector3(u,y,0)),inn=w.g.localToWorld(new THREE.Vector3(u,y,1)).sub(p0).setY(0).normalize(),l=WSPOTS[i];
