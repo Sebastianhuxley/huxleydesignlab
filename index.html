@@ -3486,7 +3486,9 @@ addEventListener('keydown',e=>{if(oplace&&e.key==='Escape'){e.stopImmediatePropa
 /* a piece dropped or stretched across a window or door on its own wall splits around it, leaving the opening clear */
 function fitOpenings(r,d,idx){const it=d&&d.items[idx];if(!it||!it.wall||/^(island|mirror|pierMirror|panelling|windowSeat|desk|joinery)$/.test(it.type))return;
   const a=it.offset-it.width/2,b=it.offset+it.width/2,e0=it.elev||0,e1=e0+it.height;
-  const hits=openingsFor(r,it.wall).filter(o=>o.offset+o.width/2>a+0.01&&o.offset-o.width/2<b-0.01&&(o.kind==='window'?Math.min(e1,(o.sill||0)+(o.height||1.2))-Math.max(e0,o.sill||0)>0.02:e0<(o.height||2)));if(!hits.length)return;
+  let hits=openingsFor(r,it.wall).filter(o=>o.offset+o.width/2>a+0.01&&o.offset-o.width/2<b-0.01&&(o.kind==='window'?Math.min(e1,(o.sill||0)+(o.height||1.2))-Math.max(e0,o.sill||0)>0.02:e0<(o.height||2)));/* roof windows in an eaves slope: a piece tall and deep enough to reach up the slope past the window's bottom edge would block it */
+  const S=r.slopes&&r.slopes[it.wall];if(S&&S.on&&r.rooflights)r.rooflights.forEach(o=>{if(o.wall!==it.wall||!(o.offset+o.width/2>a+0.01&&o.offset-o.width/2<b-0.01))return;const k=Math.min(S.knee,r.h-0.1),p=S.pitch*Math.PI/180,SL=(r.h-k)/Math.sin(p),l=Math.min(o.length,SL-0.15),t0=clamp(o.pos*SL,l/2+0.06,SL-l/2-0.06)-l/2,reach=Math.min((it.depth||0.6)/Math.cos(p),Math.max(0,e1-k)/Math.sin(p));if(reach>t0+0.02)hits.push(o)});
+  if(!hits.length)return;
   let segs=[[a,b]];hits.forEach(o=>{const lo=o.offset-o.width/2-0.05,hi=o.offset+o.width/2+0.05;segs=segs.flatMap(([p,q])=>hi<=p||lo>=q?[[p,q]]:[[p,lo],[hi,q]]).filter(([p,q])=>q-p>=0.3)});
   const parts=segs.map(([p,q])=>{const n=clone(it);n.offset=(p+q)/2;n.width=q-p;if(n.layout&&Math.abs(n.width-it.width)>0.01)delete n.layout;return fixItem(n,r)}).filter(Boolean);
   if(!parts.length)return;d.items.splice(idx,1,...parts);return parts.length}
@@ -4198,7 +4200,7 @@ function rdyCorners(r,placed){const out=[];placed.forEach(A=>{if(A.type!=='cabin
 let MIRN=0,MIRRS=[];
 function mirrorBuild(g,W,H,M,fw){const fd=0.035;[[W,fw,0,H-fw/2],[W,fw,0,fw/2],[fw,H-2*fw,-W/2+fw/2,H/2],[fw,H-2*fw,W/2-fw/2,H/2]].forEach(([w,h,x,y])=>{const m=new THREE.Mesh(rboxGeo(w,h,fd,0.006),M.paint);m.position.set(x,y,fd/2);m.castShadow=m.receiveShadow=true;g.add(m)});
   const iw=W-2*fw,ih=H-2*fw;box(g,iw+0.01,ih+0.01,0.01,0,H/2,0.012,M.dark);
-  const fb=new THREE.Mesh(new THREE.PlaneGeometry(iw,ih),new THREE.MeshStandardMaterial({color:0xcfd5d6,metalness:1,roughness:0.06,envMap:envTex,envMapIntensity:0.9}));fb.position.set(0,H/2,0.021);g.add(fb);
+  const fb=new THREE.Mesh(new THREE.PlaneGeometry(iw,ih),new THREE.MeshStandardMaterial({color:0xd8dcdc,metalness:0.8,roughness:0.12,envMap:envTex||(typeof hwEnv==='function'?hwEnv():null),envMapIntensity:1}));fb.position.set(0,H/2,0.021);g.add(fb);
   if(THREE.Reflector&&MIRN<4){MIRN++;const rf=new THREE.Reflector(new THREE.PlaneGeometry(iw,ih),{textureWidth:Math.min(1024,Math.round(512*iw/Math.max(iw,ih))*2),textureHeight:Math.min(1024,Math.round(512*ih/Math.max(iw,ih))*2),clipBias:0.003,color:0xc4c8c8});rf.position.set(0,H/2,0.022);rf.visible=false;g.add(rf);MIRRS.push([rf,fb])}
 }
 /* dressing room wardrobe interiors, by the usual rules: about two thirds hanging (at least a quarter of it long hang for coats and dresses, the rest double hang), the rest folded shelves at 30 cm pitch, a drawer bank topping out near 1 m, and a shoe bay */
