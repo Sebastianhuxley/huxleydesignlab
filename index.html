@@ -2193,7 +2193,7 @@ const GEN={
     worktop(g,it,W+0.01,D+0.02,ch);
     /* blind corner: a plain filler flush with the door fronts, so the 5 cm that shows reads as a proper corner filler */if(it.opts.blind)box(g,W,ch-pl,0.021,0,pl+(ch-pl)/2,D-0.02+0.0105,M.paint);else coveredRow(g,it,S,M,W,pl,ch,D-0.02,{drawers:it.opts.drawers,hy:'top'})},
   wallUnit(g,it,S,M){const W=it.width,H=it.height,D=it.depth;box(g,W,H,D-0.02,0,H/2,(D-0.02)/2,M.carcass);if(it.opts.blind)box(g,W,H,0.021,0,H/2,D-0.02+0.0105,M.paint);else coveredRow(g,it,S,M,W,0,H,D-0.02,{hy:'bottom',glazed:it.opts.glazed});cabCorn(g,it,M)},
-  tall(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.07);box(g,W,H-pl,D-0.02,0,pl+(H-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.06,0,pl/2,(D-0.06)/2,M.plinth||M.dark);doorsRow(g,it,S,M,W,pl,H,D-0.02,{hy:'mid',split:H>2.15});if(it.type==='tall')cabCorn(g,it,M)},
+  tall(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.07);box(g,W,H-pl,D-0.02,0,pl+(H-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.06,0,pl/2,(D-0.06)/2,M.plinth||M.dark);coveredRow(g,it,S,M,W,pl,H,D-0.02,{hy:'mid',split:H>2.15});if(it.type==='tall')cabCorn(g,it,M)},
   /* dressing island: drawers on both long faces, a stone or timber top, optional lit glass display drawer and an upholstered seat at one end */
   island(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.08),sw=it.opts.seat&&W>=1.5?0.6:0,cw=W-sw,cx=-W/2+cw/2,o=wtOf(it,HC&&HC.d,S),tm=wtMat(o.m),t=0.03;
     box(g,cw,H-t-pl,D,cx,pl+(H-t-pl)/2,D/2,M.carcass);box(g,cw-0.06,pl,D-0.1,cx,pl/2,D/2,M.plinth||M.dark);
@@ -2213,7 +2213,9 @@ const GEN={
   /* mirrors: a painted moulded frame round a real reflecting glass */
   mirror(g,it,S,M){mirrorBuild(g,it.width,it.height,M,0.05)},
   pierMirror(g,it,S,M){mirrorBuild(g,it.width,it.height,M,0.06)},
-  wardrobe(g,it,S,M){if(it.layout){const pl=plH(0.07);box(g,it.width-0.02,pl,it.depth-0.06,0,pl/2,(it.depth-0.06)/2,M.plinth||M.dark);layBuild(g,it.width,pl,it.height,it.depth-0.02,it.layout,S,M)}else GEN.tall(g,it,S,M);if(it.opts.cornice)box(g,it.width+0.05,0.07,it.depth+0.03,0,it.height-0.035,(it.depth+0.03)/2,M.paint)},
+  wardrobe(g,it,S,M){if(it.layout){const pl=plH(0.07);box(g,it.width-0.02,pl,it.depth-0.06,0,pl/2,(it.depth-0.06)/2,M.plinth||M.dark);const W=it.width;let[lo,hi]=coverEnds(it);if(lo+hi>W-0.3){lo=Math.min(lo,W);hi=0}
+    if(!lo&&!hi)layBuild(g,W,pl,it.height,it.depth-0.02,it.layout,S,M);else{const fl=FLIP(it.wall),L=fl?hi:lo,R=fl?lo:hi,w=W-L-R,D=it.depth-0.02;[[L,-W/2+L/2],[R,W/2-R/2]].forEach(([fw,x])=>{if(fw<=0)return;box(g,fw,it.height-pl,D-0.021,x,pl+(it.height-pl)/2,(D-0.021)/2,M.carcass);box(g,fw,it.height-pl,0.021,x,pl+(it.height-pl)/2,D-0.0105,M.paint)});
+      if(w>=0.3){const sc=w/it.layout.bays.reduce((t,b)=>t+b.w,0),Lw={bays:it.layout.bays.map(b=>Object.assign({},b,{w:b.w*sc}))},sg=new THREE.Group();sg.position.x=(L-R)/2;g.add(sg);layBuild(sg,w,pl,it.height,D,Lw,S,M)}}}else GEN.tall(g,it,S,M);if(it.opts.cornice)box(g,it.width+0.05,0.07,it.depth+0.03,0,it.height-0.035,(it.depth+0.03)/2,M.paint)},
   shelving(g,it,S,M){const W=it.width,H=it.height,D=it.depth,t=0.022,C=M.carcass,L=SHLOOKS.includes(it.look)?it.look:'classic';
     const BK=['#7b8b8f','#b9a582','#8c5a4a','#e2ddd2','#4f5d6b','#a7b39b','#c6a49a'];let sd=7+Math.round(W*13);const rr=()=>(sd=(sd*9301+49297)%233280)/233280;const FILL=it.fill||'some',PB=FILL==='full'?0.85:0.6;
     const books=(xa,xb,y,dd)=>{if(FILL==='none')return;let x=xa+0.02+rr()*(FILL==='full'?0.03:0.12);while(x<xb-0.18){if(rr()<PB){const n=3+(rr()*6|0),lean=rr()<0.15;for(let k=0;k<n&&x<xb-0.04;k++){const bh=0.17+rr()*0.09,bw=0.022+rr()*0.022,b=box(g,bw,bh,dd*0.7,x+bw/2,y+bh/2,dd*0.42,mat(BK[rr()*7|0],{roughness:.8}));if(lean&&k===n-1&&b){b.rotation.z=-0.25;b.position.x+=0.03}x+=bw+0.002}}
@@ -2243,7 +2245,7 @@ const GEN={
     if(L==='slats'){box(g,W,0.05,D,0,0.025,D/2,tm);box(g,W,0.05,D,0,H-0.025,D/2,tm);for(let z=0.03;z<D;z+=0.09)box(g,W*0.9,H-0.1,0.045,0,H/2,Math.min(z,D-0.025),tm);return}
     if(L==='glazed'){const fm=mat('#1f2224',{roughness:.45,metalness:.5}),f=0.035,n=Math.max(1,Math.round(D/0.6)),tr=Math.min(1.0,H*0.4);box(g,W,f,D,0,f/2,D/2,fm);box(g,W,f,D,0,H-f/2,D/2,fm);box(g,W,f*0.8,D,0,tr,D/2,fm);box(g,W,H,f,0,H/2,f/2,fm);box(g,W,H,f,0,H/2,D-f/2,fm);
       for(let i=1;i<n;i++)box(g,W,H,f*0.8,0,H/2,D*i/n,fm);const gl=new THREE.Mesh(new THREE.BoxGeometry(0.008,H-2*f,D-2*f),glassMat('clear'));gl.position.set(0,H/2,D/2);g.add(gl);return}
-    if(L==='shelves'){const t=0.022,C=M.carcass,nb=Math.max(1,Math.round(D/0.8));box(g,W,t,D,0,H-t/2,D/2,C);box(g,W,0.08,D,0,0.04,D/2,M.plinth||C);for(let i=0;i<=nb;i++)box(g,W,H,t,0,H/2,clamp(D*i/nb,t/2,D-t/2),C);
+    if(L==='shelves'){const t=0.022,C=M.carcass,nb=Math.max(1,Math.round(D/0.8));box(g,W,t,D,0,H-t/2,D/2,C);{const p=plH(0.08);box(g,W,p,D,0,p/2,D/2,M.plinth||C)}for(let i=0;i<=nb;i++)box(g,W,H,t,0,H/2,clamp(D*i/nb,t/2,D-t/2),C);
       const BK=['#7b8b8f','#b9a582','#8c5a4a','#e2ddd2','#4f5d6b','#a7b39b'];let sd=11+Math.round(D*7);const rr=()=>(sd=(sd*9301+49297)%233280)/233280;
       for(let y=0.08;y<H-0.3;y+=0.36){if(y>0.08)box(g,W,t,D-0.02,0,y,D/2,C);for(let b=0;b<nb;b++){let z=D*b/nb+0.04;while(z<D*(b+1)/nb-0.15){if(rr()<0.5){const n=3+(rr()*5|0);for(let k=0;k<n;k++){const bh=0.17+rr()*0.08,bw=0.025+rr()*0.02,side=rr()<0.5?-1:1;box(g,W*0.42,bh,bw,side*W*0.22,y+t/2+bh/2,z+bw/2,mat(BK[rr()*6|0],{roughness:.8}));z+=bw+0.003}}z+=0.12+rr()*0.25}}}return}},
   desk(g,it,S,M){const W=it.width,H=it.height,D=it.depth,L=DKLOOKS.includes(it.look)?it.look:'classic',lm=S.metal?M.metal:M.paint;
@@ -2289,9 +2291,9 @@ const GEN={
     if(it.opts.drawers){for(let i=0;i<2;i++){const x0=bx0+p+i*iw/2,f=front(g,x0,x0+iw/2,0.03,0.16,D-0.025,S,M);handle(g,x0+iw/4,0.095,f,S,M,false)}}}
 };
 GEN.windowSeat=function(g,it,S,M){const W=it.width,D=it.depth,bk=it.opts.bookcases,tw=bk?0.4:0,sh=0.45,sw=W-2*tw;
-  box(g,sw-0.02,0.1,D-0.08,0,0.05,(D-0.08)/2,M.dark);box(g,sw,sh-0.14,D-0.02,0,0.1+(sh-0.14)/2,(D-0.02)/2,M.carcass);box(g,sw+0.02,0.04,D+0.01,0,sh-0.02,(D+0.01)/2,M.timber);
-  if(it.opts.drawers){const n=Math.max(1,Math.round(sw/0.6)),bw=sw/n;for(let i=0;i<n;i++){const x0=-sw/2+i*bw,f=front(g,x0,x0+bw,0.1,sh-0.045,D-0.02,S,M);handle(g,x0+bw/2,sh-0.11,f,S,M,false)}}
-  else front(g,-sw/2,sw/2,0.1,sh-0.045,D-0.02,S,M);
+  const pl=Math.min(0.2,plH(0.1));box(g,sw-0.02,pl,D-0.08,0,pl/2,(D-0.08)/2,M.plinth||M.dark);box(g,sw,sh-0.04-pl,D-0.02,0,pl+(sh-0.04-pl)/2,(D-0.02)/2,M.carcass);box(g,sw+0.02,0.04,D+0.01,0,sh-0.02,(D+0.01)/2,M.timber);
+  if(it.opts.drawers){const n=Math.max(1,Math.round(sw/0.6)),bw=sw/n;for(let i=0;i<n;i++){const x0=-sw/2+i*bw,f=front(g,x0,x0+bw,pl,sh-0.045,D-0.02,S,M);handle(g,x0+bw/2,sh-0.11,f,S,M,false)}}
+  else front(g,-sw/2,sw/2,pl,sh-0.045,D-0.02,S,M);
   if(it.opts.cushions){const o=cushOf(Object.assign({},it,{cush:Object.assign({col:it.cush&&it.cush.col||null},it.cush)}),HC&&HC.d),top=seatCushion(g,sw-0.02,D-0.04,0,sh,D/2,o);backCushions(g,sw-0.02,0,top,0.0,o,1.0)}
   if(bk)[-1,1].forEach(sd=>{const sg=new THREE.Group();sg.position.x=sd*(W/2-tw/2);g.add(sg);GEN.shelving(sg,{width:tw,depth:Math.min(D,0.38),height:it.height,opts:{cupboards:true}},S,M)})};
 GEN.houseBed=function(g,it,S,M){const L=it.width,D=it.depth,H=it.height,p=0.07,fm=S.metal?M.metal:M.paint,eh=Math.max(1.15,H-D*0.5),rise=H-eh,run=D/2,len=Math.hypot(rise,run)+0.05,a=Math.atan2(rise,run),iw=L-2*p;
@@ -2609,7 +2611,7 @@ const GZ={
   bunk(g,x0,x1,H,D,c){const{S,M}=c,SM=Math.max(0.035,DOORF[S.door]||0.055),o=c.zone.o,w=x1-x0,cx=(x0+x1)/2,ub=bunkUB(c.H),lb=0.34,hd=c.hd,fz=D-0.02,tf=o.top||'open',bf=o.bottom||'open',topH=c.H-(c.it.opts.cornice?0.16:0.035);
     const T=new THREE.Group();T.userData.tier='top';const B=new THREE.Group();B.userData.tier='bottom';g.add(T,B);
     const LW=o.lower&&o.lower!=='bed';backWall(g,x0,x1,0,ub-0.1,o.backBot||'paint',o.backBotCol,c,'bottom',LW?0.022:0);backWall(g,x0,x1,ub-0.1,c.H,o.backTop||'paint',o.backTopCol,c,'top');
-    tierShelves(g,x0,x1,ub+0.56,c.H-0.18,o.shelfTop,c,'top');tierShelves(g,x0,x1,LW?0.6:lb+0.62,ub-0.16,o.shelfBot,c,'bottom');if(!LW){box(g,w,0.07,D-0.08,cx,0.035,(D-0.08)/2,M.plinth||M.dark);box(g,w,lb-0.1,D-0.04,cx,0.07+(lb-0.1)/2,(D-0.04)/2,M.carcass)}
+    tierShelves(g,x0,x1,ub+0.56,c.H-0.18,o.shelfTop,c,'top');tierShelves(g,x0,x1,LW?0.6:lb+0.62,ub-0.16,o.shelfBot,c,'bottom');if(!LW){{const p=plH(0.07);box(g,w,p,D-0.08,cx,p/2,(D-0.08)/2,M.plinth||M.dark);box(g,w,lb-0.03-p,D-0.04,cx,p+(lb-0.03-p)/2,(D-0.04)/2,M.carcass)}}
     if(LW){underZone(B,x0,x1,ub-0.11,D,c,o.lower);if(bf!=='open'){const n=NOTCH.includes(bf);facade(B,x0,x1,0,ub-0.12,fz+0.021+0.012,bf,n?[x0+SM,x1-SM,0,ub-0.145]:[x0+SM+0.05,x1-SM-0.05,0.32,ub-0.18],o.finish,M,true)}}
     else{
     if(o.drawers){const n=w>1.6?2:1;for(let i=0;i<n;i++){const a=x0+i*w/n,f=front(g,a,a+w/n,0.07,lb-0.025,fz,S,M);handle(g,a+w/(2*n),(0.07+lb)/2,f,S,M,false)}}else fascia(g,x0,x1,0.07,lb-0.025,fz,S,M);
@@ -2699,7 +2701,7 @@ const GZ={
     im.castShadow=true;im.receiveShadow=true;g.add(im)},
   play(g,x0,x1,H,D,c){const{S,M}=c,w=x1-x0,cx=(x0+x1)/2,C=M.carcass;box(g,w,H,0.02,cx,H/2,0.01,M.inner);box(g,w-0.12,0.025,D-0.18,cx,0.0125,D/2+0.03,M.pad);
     const sh=Math.min(0.9,H-0.3),sd=0.33,n=Math.max(2,Math.round(w/0.36)),cw=w/n,t=0.02;let sdx=13;const rr=()=>(sdx=(sdx*9301+49297)%233280)/233280;
-    box(g,w,t,sd,cx,sh-t/2,sd/2,C);box(g,w,0.06,sd-0.03,cx,0.03,sd/2-0.015,M.plinth||M.dark);box(g,w,t,sd,cx,0.07,sd/2,C);box(g,w,t,sd,cx,(sh+0.07)/2,sd/2,C);for(let i=0;i<=n;i++)box(g,t,sh-0.06,sd,x0+cw*i+(i===0?t/2:i===n?-t/2:0),0.06+(sh-0.06)/2,sd/2,C);
+    box(g,w,t,sd,cx,sh-t/2,sd/2,C);{const p=plH(0.06);box(g,w,p,sd-0.03,cx,p/2,sd/2-0.015,M.plinth||M.dark);box(g,w,t,sd,cx,Math.max(0.07,p+t/2),sd/2,C)}box(g,w,t,sd,cx,(sh+0.07)/2,sd/2,C);for(let i=0;i<=n;i++)box(g,t,sh-0.06,sd,x0+cw*i+(i===0?t/2:i===n?-t/2:0),0.06+(sh-0.06)/2,sd/2,C);
     const BK=mat('#c9a46a',{roughness:.95}),TOY=['#e07a5f','#f2cc8f','#81b29a','#5b8bd0','#f4f1de'];
     for(let i=0;i<n;i++){const xc=x0+cw*(i+0.5);[0.08,(sh+0.07)/2+0.01].forEach((y,j)=>{if((i+j)%2===0){box(g,cw-0.07,((sh-0.07)/2)-0.05,sd-0.06,xc,y+((sh-0.07)/2-0.05)/2,sd/2+0.01,BK)}else{for(let k=0;k<3;k++){const tm=mat(TOY[(i+k+j)%5],{roughness:.5});if(k%2)box(g,0.07,0.07,0.07,xc-0.08+k*0.08,y+0.045,sd/2,tm);else{const b=new THREE.Mesh(new THREE.SphereGeometry(0.04,12,8),tm);b.position.set(xc-0.08+k*0.08,y+0.05,sd/2);b.castShadow=true;g.add(b)}}}})}
     for(let i=0;i<4;i++){const tm=mat(TOY[i],{roughness:.5});box(g,0.06+rr()*0.04,0.05+rr()*0.06,0.06,x0+0.2+i*(w-0.4)/3,sh+0.04,sd/2,tm)}
@@ -3029,7 +3031,7 @@ function openTreadPop(x,y){tpAt={x,y};[[hpop,closeHandlePop],[fpop,closeFrontPop
 function closeTreadPop(){tpop.hidden=true}
 /* how the base of a piece meets the floor: a recessed kick plinth, a plinth flush with the doors, or a moulded skirting board run across the front (matching the room's panelling or skirting) */
 const PLINTHN={recess:'Recessed plinth',flush:'Flush plinth',skirting:'Skirting board'};
-function plinthMode(r,d,it){const m=it.plinth||d.plinth;if(PLINTHN[m])return m;return groupRooms(r).some(q=>(design(q).items||[]).some(p=>p.type==='panelling'))?'skirting':'recess'}
+/* default: fitted pieces carry the room's skirting along their base (panelled rooms, or rooms with a real skirting board) */function plinthMode(r,d,it){const m=it.plinth||d.plinth;if(PLINTHN[m])return m;return groupRooms(r).some(q=>(design(q).items||[]).some(p=>p.type==='panelling'))||(r.skirting&&r.skirting.present!==false&&(r.skirting.height||0)>=0.06)?'skirting':'recess'}
 function plinthSkH(r){for(const q of groupRooms(r)){const p=(design(q).items||[]).find(x=>x.type==='panelling');if(p)return Math.min(0.15,(p.height||1)*0.25)}return Math.min(0.16,Math.max(0.08,r.skirting.height||0.12))}
 function plinthStyle(r,d,it,g,IM){if(it.type==='panelling'||!IM.plinth)return;const pls=[];g.traverse(n=>{if(n.isMesh&&n.material===IM.plinth){n.userData.plinth=1;pls.push(n)}});if(!pls.length)return;
   const mode=plinthMode(r,d,it);if(mode==='recess')return;
@@ -3145,7 +3147,7 @@ function wtBody(o,pre){return WTS.map(([g,l])=>`<p class="klab"${g==='Marble'?' 
   ${o.up&&o.up!=='none'?`<p class="klab">${o.up==='upstand'?'Upstand':o.up==='ledge'?'Splashback to the ledge':'Splashback'} height</p><div class="row" style="align-items:center"><input type="range" min="5" max="${o.up==='upstand'?20:120}" step="1" data-${pre}wth value="${Math.round(wtUpH(o,0.9)*100)}" style="flex:1"><b class="wthv" style="min-width:52px;text-align:right">${Math.round(wtUpH(o,0.9)*100)} cm</b></div>${o.uh>0?`<div class="row" style="margin-top:6px"><button data-${pre}wt="uh:0">${o.up==='splash'?'Up to the wall cupboards':'Standard height'}</button></div>`:''}`:''}`}
 function wtLabel(o){return(WTN[o.m]||o.m)+' · '+Math.round(o.t*1000)+' mm'}
 function setRoomWt(r,k,v){groupRooms(r).forEach(q=>{const dq=design(q);dq.wt=Object.assign({},dq.wt,{[k]:k==='t'||k==='uh'?+v:v},k==='up'?{uh:0}:{});dq.items.forEach(x=>{if(x.wt)delete x.wt[k]})});save();buildDesign();renderDesign()}
-var PLH=null;function plH(v){return PLH?Math.max(v,PLH):v}
+var PLH=null;function plH(v){return PLH||v}
 var ppAt=null,ppScope='room';function openPlinthPop(x,y){{const c=selItem();ppScope=c&&c.it.plinth?'piece':'room'}[[hpop,closeHandlePop],[fpop,closeFrontPop],[rpop,closeRailPop]].forEach(([p,f])=>{if(!p.hidden)f()});ppAt={x,y};tpAt={x,y};renderPlinthPop()}
 function renderPlinthPop(){const c=selItem();if(!c){tpop.hidden=true;return}const cur=plinthMode(c.r,c.d,c.it),st=tpop.scrollTop;tpop.dataset.mode='plinth';
   const ic={recess:'<svg viewBox="0 0 40 30" width="40" height="30"><rect x="4" y="3" width="32" height="19" rx="1" fill="currentColor" opacity=".35"/><rect x="9" y="22" width="22" height="5" fill="currentColor" opacity=".8"/></svg>',flush:'<svg viewBox="0 0 40 30" width="40" height="30"><rect x="4" y="3" width="32" height="19" rx="1" fill="currentColor" opacity=".35"/><rect x="4" y="22" width="32" height="5" fill="currentColor" opacity=".8"/></svg>',skirting:'<svg viewBox="0 0 40 30" width="40" height="30"><rect x="4" y="3" width="32" height="19" rx="1" fill="currentColor" opacity=".35"/><path d="M2 18h36v2.5h-1.5v1.5H38v5H2v-5h1.5v-1.5H2z" fill="currentColor" opacity=".9"/></svg>'};
@@ -3263,7 +3265,7 @@ function buildDesign(){
         itG=Object.assign({},itG,{_cuts:cuts,_ext:F.flip?{l:ext.hi,r:ext.lo}:{l:ext.lo,r:ext.hi},_trim:F.flip?{l:trim.hi,r:trim.lo}:{l:trim.lo,r:trim.hi}})}
       const CARRY=(()=>{try{return carryCorn(r,it)}catch(e){return false}})();if(CARRY)itG=Object.assign({},itG,{height:r.h-coveDrop(r)+0.004,opts:Object.assign({},itG.opts||{},{cornice:false})});
       RBOXR=FX.on?0.0016:null;
-      try{PLH=it.type!=='panelling'&&plinthMode(r,d,it)==='skirting'?plinthSkH(r)+0.012:null}catch(e){PLH=null}
+      /* every fitted piece in a room shares one plinth height: the skirting's when the plinth is styled as skirting, otherwise 10 cm */try{PLH=it.type==='panelling'?null:plinthMode(r,d,it)==='skirting'?plinthSkH(r)+0.012:0.1}catch(e){PLH=null}
       try{(GEN[it.type]||GEN.cabinet)(g,itG,S,IM)}finally{SLOPECTX=null;PLH=null}HC=null;try{plinthStyle(r,d,it,g,IM)}catch(e){console.warn('plinth',e)}if(CARRY)try{corniceAcross(r,it,g)}catch(e){console.warn('cornice',e)}LASTF=null;RBOXR=null;try{openPrep(it,g,IM)}catch(e){console.warn('open',e)}try{baseShadow(g,it)}catch(e){}
       addLEDs(it,g);backing(it,g,IM);if(!it._leg)try{scribeFill(r,it,g,IM,d.items)}catch(e){}
       if(scribeToSlopes(r,it,g,IM.paint))SCRIBED.add(it);else SCRIBED.delete(it);
@@ -4188,7 +4190,7 @@ function rdyDressing(r,placed,miss,G,I,Tl,kc){const KX=o=>Object.assign({carry:f
   /* island: only with 90 cm clear on every side */
   if(I.island){const s0=walls[0],ns=s0==='N'||s0==='S',L=ns?r.w:r.d,T=ns?r.d:r.w,dep=(s)=>Math.max(0,...placed.filter(x=>x.wall===s&&x.type!=='mirror'&&x.type!=='pierMirror').map(x=>x.depth));
     const a0=dep(s0)+0.9,a1=T-dep(OPP[s0])-0.9,D=Math.min(0.9,a1-a0),side=ns?['W','E']:['N','S'],l0=dep(side[0])+0.9,l1=L-dep(side[1])-0.9,W=Math.min(G==='grand'?2.2:1.8,l1-l0);
-    if(D>=0.6&&W>=1.0){const fs=FLIP(s0),cen=(l0+l1)/2,off=fs?L-cen:cen,out=(a0+a1)/2-D/2,it=fixItem({type:'island',wall:s0,offset:off,width:W,depth:D,out,opts:{seat:W>=1.6&&G!=='simple',glassTop:G==='grand'}},r);
+    if(D>=0.75&&W>=1.2){const fs=FLIP(s0),cen=(l0+l1)/2,off=fs?L-cen:cen,out=(a0+a1)/2-D/2,it=fixItem({type:'island',wall:s0,offset:off,width:W,depth:D,out,opts:{seat:W>=1.6&&G!=='simple',glassTop:G==='grand'}},r);
       if(it){it.out=out;if(!issues(r,[...placed,it],placed.length).some(m=>/Clashes|Blocks|door/.test(m)))placed.push(it);else miss.push('island')}}else miss.push('island (needs about 3 × 3.6 m)')}
   if(I.seat){const it=autoPlace(r,'windowSeat',placed,{opts:{cushions:true,drawers:true}});if(it)placed.push(it)}}
 function rdyBuild(){const r0=room();if(!r0)return;const T=RTYPES.find(x=>x.id===RDY.type),th=THEMES.find(x=>x.id===RDY.theme),G=RDY.grand,C=cat(),I=RDY.inc;
