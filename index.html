@@ -3487,9 +3487,9 @@ addEventListener('keydown',e=>{if(oplace&&e.key==='Escape'){e.stopImmediatePropa
 function fitOpenings(r,d,idx){const it=d&&d.items[idx];if(!it||!it.wall||/^(island|mirror|pierMirror|panelling|windowSeat|desk|joinery)$/.test(it.type))return;
   const a=it.offset-it.width/2,b=it.offset+it.width/2,e0=it.elev||0,e1=e0+it.height;
   let hits=openingsFor(r,it.wall).filter(o=>o.offset+o.width/2>a+0.01&&o.offset-o.width/2<b-0.01&&(o.kind==='window'?Math.min(e1,(o.sill||0)+(o.height||1.2))-Math.max(e0,o.sill||0)>0.02:e0<(o.height||2)));/* roof windows in an eaves slope: a piece tall and deep enough to reach up the slope past the window's bottom edge would block it */
-  const S=r.slopes&&r.slopes[it.wall];if(S&&S.on&&r.rooflights)r.rooflights.forEach(o=>{if(o.wall!==it.wall||!(o.offset+o.width/2>a+0.01&&o.offset-o.width/2<b-0.01))return;const k=Math.min(S.knee,r.h-0.1),p=S.pitch*Math.PI/180,SL=(r.h-k)/Math.sin(p),l=Math.min(o.length,SL-0.15),t0=clamp(o.pos*SL,l/2+0.06,SL-l/2-0.06)-l/2,reach=Math.min((it.depth||0.6)/Math.cos(p),Math.max(0,e1-k)/Math.sin(p));if(reach>t0+0.02)hits.push(o)});
+  const S=r.slopes&&r.slopes[it.wall];if(S&&S.on&&r.rooflights)r.rooflights.forEach(o=>{if(o.wall!==it.wall||!(o.offset+o.width/2>a+0.01&&o.offset-o.width/2<b-0.01))return;const k=Math.min(S.knee,r.h-0.1),p=S.pitch*Math.PI/180,SL=(r.h-k)/Math.sin(p),l=Math.min(o.length,SL-0.15),t0=clamp(o.pos*SL,l/2+0.06,SL-l/2-0.06)-l/2,reach=Math.min((it.depth||0.6)/Math.cos(p),Math.max(0,e1-k)/Math.sin(p));if(reach>t0+0.02||e1>Math.min(1.2,k-0.3))hits.push(o)});
   if(!hits.length)return;
-  let segs=[[a,b]];hits.forEach(o=>{const lo=o.offset-o.width/2-0.05,hi=o.offset+o.width/2+0.05;segs=segs.flatMap(([p,q])=>hi<=p||lo>=q?[[p,q]]:[[p,lo],[hi,q]]).filter(([p,q])=>q-p>=0.3)});
+  let segs=[[a,b]];hits.forEach(o=>{const m=o.kind?0.05:0.1,lo=o.offset-o.width/2-m,hi=o.offset+o.width/2+m;segs=segs.flatMap(([p,q])=>hi<=p||lo>=q?[[p,q]]:[[p,lo],[hi,q]]).filter(([p,q])=>q-p>=0.3)});
   const parts=segs.map(([p,q])=>{const n=clone(it);n.offset=(p+q)/2;n.width=q-p;if(n.layout&&Math.abs(n.width-it.width)>0.01)delete n.layout;return fixItem(n,r)}).filter(Boolean);
   if(!parts.length)return;d.items.splice(idx,1,...parts);return parts.length}
 function moveItemTo(e,quiet){let r=spec.rooms.find(q=>q.id===sel.room),d=r&&design(r),it=d&&d.items[sel.idx];if(!it)return;
@@ -4109,7 +4109,7 @@ function tplThumb(t){const SAVE={spec,house,roofBits,pendBits,roofPlanes,wins,sk
 function tplPic(t){if(TPLTH.has(t.id)){const u=TPLTH.get(t.id);return u?`<img src="${u}" alt="">`:tplIcon(t)}if(!TPLQ.includes(t.id))TPLQ.push(t.id);if(!TPLBUSY){TPLBUSY=true;setTimeout(tplPump,60)}return tplIcon(t)}
 function tplPump(){const id=TPLQ.shift();if(!id){TPLBUSY=false;return}if(!TPLTH.has(id)){const u=tplThumb(TPLX[id]);TPLTH.set(id,u);const el=document.querySelector('.ntc[data-htpl="'+id+'"] .ntp');if(el&&u)el.innerHTML=`<img src="${u}" alt="">`}setTimeout(tplPump,20)}
 /* ---------- ready designs: laid out to suit the room's shape, tried live in 3D ---------- */
-function rdySegs(r,s,upper){const L=wallLen(r,s);let segs=[[0.02,L-0.02]];
+function rdySegs(r,s,upper){const L=wallLen(r,s);let segs=[[0.02,L-0.02]];if(upper&&r.slopes&&r.slopes[s]&&r.slopes[s].on)(r.rooflights||[]).filter(o=>o.wall===s).forEach(o=>{const lo=o.offset-o.width/2-0.1,hi=o.offset+o.width/2+0.1;segs=segs.flatMap(([a,b])=>hi<=a||lo>=b?[[a,b]]:[[a,lo],[hi,b]].filter(([p,q])=>q-p>0.05))});
   openingsFor(r,s).forEach(o=>{if(!upper&&o.kind==='window'&&(o.sill||0)>=0.88)return;const lo=o.offset-o.width/2-(upper?0.05:0.08),hi=o.offset+o.width/2+(upper?0.05:0.08);
     segs=segs.flatMap(([a,b])=>hi<=a||lo>=b?[[a,b]]:[[a,lo],[hi,b]].filter(([p,q])=>q-p>0.05))});return segs.sort((p,q)=>(q[1]-q[0])-(p[1]-p[0]))}
 function rdyRun(r,placed,type,s,a,b,extra,min){min=min||0.3;const ok=it=>it&&Math.abs(it.width-(it._w))<0.03&&!rdyHitsOpening(r,it)&&!issues(r,[...placed,it],placed.length).length;
