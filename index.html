@@ -2187,8 +2187,8 @@ const GEN={
   cabinet(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.1),tp=wtOf(it,HC&&HC.d,S).t,ch=H-tp;
     box(g,W,ch-pl,D-0.02,0,pl+(ch-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.08,0,pl/2,(D-0.08)/2,M.plinth||M.dark);
     worktop(g,it,W+0.01,D+0.02,ch);
-    if(it.opts.blind)box(g,W,ch-pl,0.018,0,pl+(ch-pl)/2,D-0.02+0.009,M.carcass);else doorsRow(g,it,S,M,W,pl,ch,D-0.02,{drawers:it.opts.drawers,hy:'top'})},
-  wallUnit(g,it,S,M){const W=it.width,H=it.height,D=it.depth;box(g,W,H,D-0.02,0,H/2,(D-0.02)/2,M.carcass);if(it.opts.blind)box(g,W,H,0.018,0,H/2,D-0.02+0.009,M.carcass);else doorsRow(g,it,S,M,W,0,H,D-0.02,{hy:'bottom',glazed:it.opts.glazed});cabCorn(g,it,M)},
+    /* blind corner: a plain filler flush with the door fronts, so the 5 cm that shows reads as a proper corner filler */if(it.opts.blind)box(g,W,ch-pl,0.021,0,pl+(ch-pl)/2,D-0.02+0.0105,M.paint);else doorsRow(g,it,S,M,W,pl,ch,D-0.02,{drawers:it.opts.drawers,hy:'top'})},
+  wallUnit(g,it,S,M){const W=it.width,H=it.height,D=it.depth;box(g,W,H,D-0.02,0,H/2,(D-0.02)/2,M.carcass);if(it.opts.blind)box(g,W,H,0.021,0,H/2,D-0.02+0.0105,M.paint);else doorsRow(g,it,S,M,W,0,H,D-0.02,{hy:'bottom',glazed:it.opts.glazed});cabCorn(g,it,M)},
   tall(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.07);box(g,W,H-pl,D-0.02,0,pl+(H-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.06,0,pl/2,(D-0.06)/2,M.plinth||M.dark);doorsRow(g,it,S,M,W,pl,H,D-0.02,{hy:'mid',split:H>2.15});if(it.type==='tall')cabCorn(g,it,M)},
   wardrobe(g,it,S,M){if(it.layout){const pl=plH(0.07);box(g,it.width-0.02,pl,it.depth-0.06,0,pl/2,(it.depth-0.06)/2,M.plinth||M.dark);layBuild(g,it.width,pl,it.height,it.depth-0.02,it.layout,S,M)}else GEN.tall(g,it,S,M);if(it.opts.cornice)box(g,it.width+0.05,0.07,it.depth+0.03,0,it.height-0.035,(it.depth+0.03)/2,M.paint)},
   shelving(g,it,S,M){const W=it.width,H=it.height,D=it.depth,t=0.022,C=M.carcass,L=SHLOOKS.includes(it.look)?it.look:'classic';
