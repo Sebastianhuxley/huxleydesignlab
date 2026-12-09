@@ -2187,8 +2187,8 @@ const GEN={
   cabinet(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.1),tp=wtOf(it,HC&&HC.d,S).t,ch=H-tp;
     box(g,W,ch-pl,D-0.02,0,pl+(ch-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.08,0,pl/2,(D-0.08)/2,M.plinth||M.dark);
     worktop(g,it,W+0.01,D+0.02,ch);
-    /* blind corner: a plain filler flush with the door fronts, so the 5 cm that shows reads as a proper corner filler */if(it.opts.blind)box(g,W,ch-pl,0.021,0,pl+(ch-pl)/2,D-0.02+0.0105,M.paint);else doorsRow(g,it,S,M,W,pl,ch,D-0.02,{drawers:it.opts.drawers,hy:'top'})},
-  wallUnit(g,it,S,M){const W=it.width,H=it.height,D=it.depth;box(g,W,H,D-0.02,0,H/2,(D-0.02)/2,M.carcass);if(it.opts.blind)box(g,W,H,0.021,0,H/2,D-0.02+0.0105,M.paint);else doorsRow(g,it,S,M,W,0,H,D-0.02,{hy:'bottom',glazed:it.opts.glazed});cabCorn(g,it,M)},
+    /* blind corner: a plain filler flush with the door fronts, so the 5 cm that shows reads as a proper corner filler */if(it.opts.blind)box(g,W,ch-pl,0.021,0,pl+(ch-pl)/2,D-0.02+0.0105,M.paint);else coveredRow(g,it,S,M,W,pl,ch,D-0.02,{drawers:it.opts.drawers,hy:'top'})},
+  wallUnit(g,it,S,M){const W=it.width,H=it.height,D=it.depth;box(g,W,H,D-0.02,0,H/2,(D-0.02)/2,M.carcass);if(it.opts.blind)box(g,W,H,0.021,0,H/2,D-0.02+0.0105,M.paint);else coveredRow(g,it,S,M,W,0,H,D-0.02,{hy:'bottom',glazed:it.opts.glazed});cabCorn(g,it,M)},
   tall(g,it,S,M){const W=it.width,H=it.height,D=it.depth,pl=plH(0.07);box(g,W,H-pl,D-0.02,0,pl+(H-pl)/2,(D-0.02)/2,M.carcass);box(g,W-0.02,pl,D-0.06,0,pl/2,(D-0.06)/2,M.plinth||M.dark);doorsRow(g,it,S,M,W,pl,H,D-0.02,{hy:'mid',split:H>2.15});if(it.type==='tall')cabCorn(g,it,M)},
   wardrobe(g,it,S,M){if(it.layout){const pl=plH(0.07);box(g,it.width-0.02,pl,it.depth-0.06,0,pl/2,(it.depth-0.06)/2,M.plinth||M.dark);layBuild(g,it.width,pl,it.height,it.depth-0.02,it.layout,S,M)}else GEN.tall(g,it,S,M);if(it.opts.cornice)box(g,it.width+0.05,0.07,it.depth+0.03,0,it.height-0.035,(it.depth+0.03)/2,M.paint)},
   shelving(g,it,S,M){const W=it.width,H=it.height,D=it.depth,t=0.022,C=M.carcass,L=SHLOOKS.includes(it.look)?it.look:'classic';
@@ -3096,6 +3096,16 @@ function cabCornDrop(st,sz){return(CCF[st]||1.22)*sz}
 function cabCorn(g,it,M){if(!it.opts||!it.opts.cornice)return;const d=HC&&HC.d,st=(d&&d.ccorn)||'ogee',sz=(d&&d.ccs)||0.06,dr=cabCornDrop(st,sz),W=it.width,H=it.height,D=it.depth-0.02,top=H+dr;
   box(g,W,dr,D,0,H+dr/2,D/2,M.paint);cove(g,-W/2-sz,W+2*sz,top,sz,D,M.paint,st);
   [[1,-1],[-1,1]].forEach(([sx,ry])=>{const gs=new THREE.Group();gs.position.set(sx*W/2,0,0);gs.rotation.y=sx*Math.PI/2;g.add(gs);cove(gs,sx>0?-D:0,D,top,sz,0,M.paint,st)})}
+/* where another run butts into the front of this one (an inside corner), the hidden part gets no doors: a flush 5 cm filler shows instead,
+   worked out from the room as it stands so existing designs get it too */
+function coverEnds(it){let lo=0,hi=0;try{if(!HC||!HC.r||!HC.d)return[0,0];const r=HC.r,a0=it.offset-it.width/2,a1=it.offset+it.width/2;
+  HC.d.items.forEach(B=>{if(B===it||B.type==='panelling'||B.offset==null||B.width==null)return;const h=rdyFrontHit(r,it,B);if(!h)return;const[p,q]=h;if(p<=a0+0.03)lo=Math.max(lo,q-a0+0.05);else if(q>=a1-0.03)hi=Math.max(hi,a1-p+0.05)})}catch(e){}
+  return[lo,hi]}
+function coveredRow(g,it,S,M,W,y0,y1,z,o){let[lo,hi]=coverEnds(it);if(lo+hi>W-0.25){lo=Math.min(lo,W);hi=0}
+  if(!lo&&!hi)return doorsRow(g,it,S,M,W,y0,y1,z,o);
+  const fl=FLIP(it.wall),L=fl?hi:lo,R=fl?lo:hi;/* L/R in the piece's own left/right */
+  if(L)box(g,L,y1-y0,0.021,-W/2+L/2,(y0+y1)/2,z+0.0105,M.paint);if(R)box(g,R,y1-y0,0.021,W/2-R/2,(y0+y1)/2,z+0.0105,M.paint);
+  const w=W-L-R;if(w<0.12)return;const sg=new THREE.Group();sg.position.x=(L-R)/2;g.add(sg);doorsRow(sg,Object.assign({},it,{width:w}),S,M,w,y0,y1,z,o)}
 function worktop(g,it,W,D,y,W0){const HCd=HC&&HC.d,o=wtOf(it,HCd,null),t=o.t,m=wtMat(o.m),sc=wtScale(o.m),seed=Math.abs(Math.round((it.offset||0)*100))%97/97;
   const r=o.edge==='square'?0.0012:o.edge==='eased'?0.0035:o.edge==='bevel'?0.007:t*0.46;
   const me=new THREE.Mesh(wtGeo(W,t,D,r,sc,seed),m);me.position.set(0,y+t/2,D/2);me.castShadow=true;me.receiveShadow=true;g.add(me);
