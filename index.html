@@ -611,7 +611,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.
 renderer.shadowMap.enabled=true;renderer.localClippingEnabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('#load').remove();stage.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(50,1,0.05,150);
+const camera=new THREE.PerspectiveCamera(50,1,0.05,150);const SKY_ROT=Math.PI;
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=0.08;
 if(THREE.RectAreaLightUniformsLib)THREE.RectAreaLightUniformsLib.init();
@@ -671,7 +671,7 @@ var HDRIDONE=false;function setupFX(){if(!HDRIDONE){HDRIDONE=true;setTimeout(loa
   const ov=ao.overrideVisibility.bind(ao);ao.overrideVisibility=function(){ov();this.scene.traverse(x=>{if(x.isMesh&&x.visible){const m=Array.isArray(x.material)?x.material[0]:x.material;if((m&&m.transparent&&m.opacity<0.95)||x.userData.noAO)x.visible=false}})};
   /* the shading pass must see the same cut-to-slope shapes as the picture, or hidden insides ghost through sloped tops */
   const nmCache=new Map(),ro=ao.renderOverride.bind(ao);ao.renderOverride=function(r,om,rt,cc,ca){if(om!==this.normalMaterial)return ro(r,om,rt,cc,ca);
-    const sw=[];this.scene.traverse(x=>{if(!x.isMesh||!x.visible)return;const m=Array.isArray(x.material)?x.material[0]:x.material;if(!m||m.visible===false||m===SHPOST)return;
+    const sw=[];this.scene.traverse(x=>{if(!x.isMesh||!x.visible)return;const m=Array.isArray(x.material)?x.material[0]:x.material;if(!m||m.visible===false||m===SHPOST||m===SKYM)return;
       if(!(m.clippingPlanes&&m.clippingPlanes.length)){sw.push([x,x.material]);x.material=om;return}let n=nmCache.get(m.uuid);if(!n){n=om.clone();const cp=m.clippingPlanes&&m.clippingPlanes.length?m.clippingPlanes:null;n.side=cp?m.side:THREE.FrontSide;n.clippingPlanes=cp;nmCache.set(m.uuid,n);if(nmCache.size>4000)nmCache.clear()}n.visible=m.visible;n.colorWrite=m.colorWrite;n.depthWrite=m.depthWrite;sw.push([x,x.material]);x.material=n});
     const oc=r.getClearColor(new THREE.Color()),oa=r.getClearAlpha(),ac=r.autoClear;try{r.setRenderTarget(rt);r.autoClear=false;r.setClearColor(cc);r.setClearAlpha(ca||0);r.clear();this.scene.overrideMaterial=null;r.render(this.scene,this.camera)}finally{sw.forEach(([x,m])=>x.material=m);r.autoClear=ac;r.setClearColor(oc);r.setClearAlpha(oa)}};
   ao.output=THREE.SSAOPass.OUTPUT.Beauty;const grade=new THREE.ShaderPass(GradeShader);grade.uniforms.tAO.value=ao.blurRenderTarget.texture;comp.addPass(ao);comp.addPass(grade);let bokeh=null;if(THREE.BokehPass){bokeh=new THREE.BokehPass(scene,camera,{focus:2,aperture:0.0006,maxblur:0.006,width:4,height:4});bokeh.enabled=false;comp.addPass(bokeh)}
@@ -884,7 +884,7 @@ function buildWindow(g,o,r){
   else if(P.type==='casement'){const n=W>1.2?3:2;for(let i=0;i<n;i++)sashPanel(g,xi0+(xi1-xi0)*i/n,xi0+(xi1-xi0)*(i+1)/n,yi0,yi1,z0,1,1,fm,gm)}
   else sashPanel(g,xi0,xi1,yi0,yi1,z0,1,1,fm,gm);
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(W+1.8,(y1-y0)+1.8),new THREE.MeshBasicMaterial({map:skyTex,toneMapped:false}));
-  sky.position.set(c,(y0+y1)/2,-T-0.7);sky.userData.skip=true;sky.userData.room=r.id;g.add(sky);skies.push(sky);
+  sky.position.set(c,(y0+y1)/2,-T-0.7);sky.userData.skip=true;sky.userData.room=r.id;g.add(sky);skies.push(sky);if(window.__skyok)sky.visible=false;
   const seat=seatCovers(r,o.wall,o.offset);
   if(o.curtains&&!seat){const pw=Math.max(0.32,W*0.36),top=Math.min(r.h-0.1,y1+0.2),ph=top-0.05,cm=mat(o.curtains.colour,{roughness:.95,side:THREE.DoubleSide});
     [-1,1].forEach(sd=>{const geo=new THREE.PlaneGeometry(pw,ph,30,1),p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,0.035*Math.sin((p.getX(i)/pw)*Math.PI*8));geo.computeVertexNormals();
@@ -1065,7 +1065,7 @@ function buildRoof(g,r,SG,cm,M){const RP=returnPatches(g,r,SG,cm);
       box(G,w,f,0.05,uc,t0+f/2,-D+0.03,fm);box(G,w,f,0.05,uc,t1-f/2,-D+0.03,fm);box(G,f,l,0.05,u0+f/2,tc,-D+0.03,fm);box(G,f,l,0.05,u1-f/2,tc,-D+0.03,fm);
       box(G,Math.min(0.4,w*0.6),0.025,0.025,uc,t1-f-0.03,-D+0.075,fm);
       const gl=new THREE.Mesh(new THREE.PlaneGeometry(w-2*f,l-2*f),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide}));gl.position.set(uc,tc,-D+0.03);G.add(gl);
-      const sky=new THREE.Mesh(new THREE.PlaneGeometry(w+2,l+2),new THREE.MeshBasicMaterial({color:0xffffff,map:skyTex,toneMapped:false}));sky.position.set(uc,tc+0.4,-D-1.1);sky.userData.skip=true;sky.userData.room=r.id;G.add(sky);skies.push(sky);
+      const sky=new THREE.Mesh(new THREE.PlaneGeometry(w+2,l+2),new THREE.MeshBasicMaterial({color:0xffffff,map:skyTex,toneMapped:false}));sky.position.set(uc,tc+0.4,-D-1.1);sky.userData.skip=true;sky.userData.room=r.id;G.add(sky);skies.push(sky);if(window.__skyok)sky.visible=false;
       if(THREE.RectAreaLightUniformsLib){const al=new THREE.RectAreaLight(0xe4ecf6,0,w,l);al.position.set(uc,tc,-0.02);al.rotation.y=Math.PI;al.userData.room=r.id;G.add(al);skyLights.push(al)}
       const yc=k+tc*Math.sin(p);wins.push({g:sg,o:{u0,u1,y0:yc,y1:yc},r,area:w*l*1.25});for(let ci=rlN0;ci<G.children.length;ci++)G.children[ci].userData.rl={room:r.id,i:oi}});
     /* carry the slope across the 0.12 m joint into the next part of the same room (only towards the east/south neighbour, so the two never overlap) */
@@ -1211,14 +1211,19 @@ function roofVis(){const r=room(),orb=view.mode==='orbit',above=r&&camera.positi
 function cutVis(w,dd){const was=w.g.visible;return was?dd<0.35:dd<-0.05}
 function cutaway(){const c=camera.position;wallGroups.forEach(w=>{if(inView(w.room))w.g.visible=cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});try{CAPS.forEach(o=>{if(!SV.hid.includes(o))o.visible=!o.userData.nbG.visible})}catch(e){}
   /* the painted view behind each window only makes sense looking out from inside the room; from outside it floated in mid-air */
-  try{skies.forEach(sk=>{if(SV.hid.includes(sk))return;const r0=spec.rooms.find(q=>q.id===sk.userData.room);if(!r0)return;sk.visible=groupRooms(r0).some(q=>c.x>q.x-0.05&&c.x<q.x+q.w+0.05&&c.z>q.z-0.05&&c.z<q.z+q.d+0.05&&c.y<q.h+0.3)})}catch(e){}panelBits.forEach(w=>{w.g.visible=view.mode==='walk'||!inView(w.room)||cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});const r=room();if(r){const below=c.y<r.h-0.05;ceilings.forEach(ce=>ce.visible=below&&ce.parent&&inView(ce.parent.userData.room))}}
+  try{skies.forEach(sk=>{if(SV.hid.includes(sk))return;if(SKYOK){sk.visible=false;return}const r0=spec.rooms.find(q=>q.id===sk.userData.room);if(!r0)return;sk.visible=groupRooms(r0).some(q=>c.x>q.x-0.05&&c.x<q.x+q.w+0.05&&c.z>q.z-0.05&&c.z<q.z+q.d+0.05&&c.y<q.h+0.3)})}catch(e){}panelBits.forEach(w=>{w.g.visible=view.mode==='walk'||!inView(w.room)||cutVis(w,(c.x-w.cx)*w.nx+(c.z-w.cz)*w.nz)});const r=room();if(r){const below=c.y<r.h-0.05;ceilings.forEach(ce=>ce.visible=below&&ce.parent&&inView(ce.parent.userData.room))}}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fxSize()}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 let last=performance.now();
+/* the view out of every window: a real 360° photo of open countryside at morning (Poly Haven, CC0) on a dome that travels with the camera, so each window shows the right part of the landscape with true perspective */
+const SKYM=new THREE.MeshBasicMaterial({side:THREE.BackSide,depthWrite:false,fog:false,color:0xffffff});SKYM.toneMapped=false;
+const SKYD=new THREE.Mesh(new THREE.SphereGeometry(120,64,32),SKYM);SKYD.renderOrder=-10;SKYD.frustumCulled=false;SKYD.visible=false;SKYD.userData.skip=true;SKYD.rotation.y=SKY_ROT;scene.add(SKYD);let SKYOK=false;
+new THREE.TextureLoader().load('env/meadow.jpg',t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;SKYM.map=t;SKYM.color.setScalar(1.32);SKYM.needsUpdate=true;SKYOK=true;window.__skyok=true;skies.forEach(k=>k.visible=false)});
+function skyStep(){if(!SKYOK)return;for(const k of skies)if(k.visible)k.visible=false;const c=camera.position;SKYD.position.copy(c);let inside=false;try{inside=!SURV&&spec.rooms.some(q=>c.x>q.x-0.05&&c.x<q.x+q.w+0.05&&c.z>q.z-0.05&&c.z<q.z+q.d+0.05&&c.y<q.h+0.3&&c.y>-0.1)}catch(e){}SKYD.visible=inside}
 function loop(now){now=now||performance.now();const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(view.mode==='orbit'){const r=room();if(r){const d=Math.max(camera.position.distanceTo(controls.target),0.01),fl=(0.3-controls.target.y)/d;controls.maxPolarAngle=Math.min(Math.PI*0.5+0.35,Math.acos(clamp(fl,-1,1)));controls.minDistance=0.6}}
   if(view.mode==='walk')stepWalk(dt);else{camStep();controls.update();if(view.mode==='orbit')cutaway()}
-  roofVis();if(typeof SURV!=='undefined'&&SURV)survVis();openStep(dt);try{occWalls();occStep(now)}catch(e){}{const rk=FX.on+'|'+view.mode+'|'+view.room+'|'+(house&&house.uuid);if(rk!==window.__rk){window.__rk=rk;try{reflUpdate()}catch(e){}}}if(FX.bokeh){const on=FX.on&&!!CAMSAVE&&!CAMF&&view.mode==='orbit';FX.bokeh.enabled=on;if(on){FX.bokeh.uniforms.focus.value=camera.position.distanceTo(controls.target);FX.bokeh.uniforms.nearClip.value=camera.near;FX.bokeh.uniforms.farClip.value=camera.far}}draw();requestAnimationFrame(loop)}
+  roofVis();skyStep();if(typeof SURV!=='undefined'&&SURV)survVis();openStep(dt);try{occWalls();occStep(now)}catch(e){}{const rk=FX.on+'|'+view.mode+'|'+view.room+'|'+(house&&house.uuid);if(rk!==window.__rk){window.__rk=rk;try{reflUpdate()}catch(e){}}}if(FX.bokeh){const on=FX.on&&!!CAMSAVE&&!CAMF&&view.mode==='orbit';FX.bokeh.enabled=on;if(on){FX.bokeh.uniforms.focus.value=camera.position.distanceTo(controls.target);FX.bokeh.uniforms.nearClip.value=camera.near;FX.bokeh.uniforms.farClip.value=camera.far}}draw();requestAnimationFrame(loop)}
 /* pointer: look, click-to-walk, double-click to enter */
 const cv=renderer.domElement,ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let drag=null;
 function hitAt(e){const b=cv.getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ndc,camera);
@@ -4043,7 +4048,7 @@ function tplPump(){const id=TPLQ.shift();if(!id){TPLBUSY=false;return}if(!TPLTH.
 function rdySegs(r,s,upper){const L=wallLen(r,s);let segs=[[0.02,L-0.02]];
   openingsFor(r,s).forEach(o=>{if(!upper&&o.kind==='window'&&(o.sill||0)>=0.88)return;const lo=o.offset-o.width/2-(upper?0.05:0.08),hi=o.offset+o.width/2+(upper?0.05:0.08);
     segs=segs.flatMap(([a,b])=>hi<=a||lo>=b?[[a,b]]:[[a,lo],[hi,b]].filter(([p,q])=>q-p>0.05))});return segs.sort((p,q)=>(q[1]-q[0])-(p[1]-p[0]))}
-function rdyRun(r,placed,type,s,a,b,extra,min){min=min||0.3;const ok=it=>it&&Math.abs(it.width-(it._w))<0.03&&!issues(r,[...placed,it],placed.length).length;
+function rdyRun(r,placed,type,s,a,b,extra,min){min=min||0.3;const ok=it=>it&&Math.abs(it.width-(it._w))<0.03&&!rdyHitsOpening(r,it)&&!issues(r,[...placed,it],placed.length).length;
   for(let t=0;b-a-t>=min-1e-6;t=Math.round((t+0.05)*100)/100){for(const[l,h]of[[0,t],[t,0],[t/2,t/2]]){const w=b-a-l-h;if(w<min-1e-6)continue;const it=fixItem(Object.assign({type,wall:s,offset:a+l+w/2,width:w},clone(extra||{})),r);if(it){it._w=w;if(ok(it)){delete it._w;placed.push(it);return it}}}}return null}
 function rdyUppers(r,placed,s,a,b){rdySegs(r,s,true).forEach(([p,q])=>{const lo=Math.max(a,p),hi=Math.min(b,q);if(hi-lo>=0.4)rdyRun(r,placed,'wallUnit',s,lo,hi,{},0.4)})}
 const RTYPES=[
@@ -4092,7 +4097,7 @@ function rdyPlan(r,end){const T=RTYPES.find(x=>x.id===RDY.type),I=RDY.inc,G=RDY.
       if(be)benchWall=c.s;else miss.push('bench')}
     const lw=rdyWalls(r,RDY.layout,true).filter(s=>s!==benchWall).concat(benchWall?[benchWall]:[]);let laundryDone=!I.laundry,runs=0;
     for(const s of lw){if(runs>=(RDY.layout==='single'?1:2))break;for(const[a0,b0]of rdySegs(r,s,false).filter(g=>g[1]-g[0]>=1.0)){let a=a0,b=b0;
-      if(!laundryDone&&b-a>=1.6){const t=rdyRun(r,placed,'tall',s,b-0.65,b,KX({height:Tl,opts:{cornice:kc,laundry:true}}),0.6);if(t){laundryDone=true;b=t.offset-t.width/2}}
+      if(!laundryDone&&b-a>=1.6&&rdyClearOfWindows(r,s,b-0.65,b)){const t=rdyRun(r,placed,'tall',s,b-0.65,b,KX({height:Tl,opts:{cornice:kc,laundry:true}}),0.6);if(t){laundryDone=true;b=t.offset-t.width/2}}
       if(I.base){const c=rdyRun(r,placed,'cabinet',s,a,b,KX({opts:{drawers:G!=='simple'}}),0.6);if(c){runs++;if(I.uppers)ups(s,c.offset-c.width/2,c.offset+c.width/2)}}}}
     if(!laundryDone)miss.push('laundry housing')}
   if(RDY.type==='kitchen'){let walls=rdyWalls(r,RDY.layout,false);let first=true,anyBase=false;
@@ -4100,7 +4105,7 @@ function rdyPlan(r,end){const T=RTYPES.find(x=>x.id===RDY.type),I=RDY.inc,G=RDY.
     walls=walls.filter((s,i)=>!walls.slice(0,i).includes(OPP[s])||wallLen(r,s==='N'||s==='S'?'E':'N')>=2.4);
     const firstAdj=walls.find(s=>s!==walls[0]&&s!==OPP[walls[0]]);
     walls.forEach(s=>rdySegs(r,s,false).filter(g=>g[1]-g[0]>=0.6).forEach(([a,b])=>{
-      if(first){first=false;if(I.larder&&b-a>=1.8){const tx=KX({height:Tl,opts:{cornice:kc}}),t=end?rdyRun(r,placed,'tall',s,a,a+0.6,tx,0.45):rdyRun(r,placed,'tall',s,b-0.6,b,tx,0.45);if(t){if(end)a=t.offset+t.width/2;else b=t.offset-t.width/2}else miss.push('larder')}
+      if(first){first=false;if(I.larder&&b-a>=1.8){const tx=KX({height:Tl,opts:{cornice:kc}}),ta=end?a:b-0.6,t=rdyClearOfWindows(r,s,ta,ta+0.6)?(end?rdyRun(r,placed,'tall',s,a,a+0.6,tx,0.45):rdyRun(r,placed,'tall',s,b-0.6,b,tx,0.45)):null;if(t){if(end)a=t.offset+t.width/2;else b=t.offset-t.width/2}else miss.push('larder')}
         if(I.bench&&b-a>=1.4){const be=end?rdyRun(r,placed,'bench',s,b-1.2,b,{opts:{cubbies:true,cushion:true}},0.8):rdyRun(r,placed,'bench',s,a,a+1.2,{opts:{cubbies:true,cushion:true}},0.8);if(be){if(end)b=be.offset-be.width/2;else a=be.offset+be.width/2}else miss.push('bench')}}
       if(I.base){const c=rdyRun(r,placed,'cabinet',s,a,b,KX({opts:{drawers:!!I.drawers&&G!=='simple'}}),0.4);if(c){anyBase=true;if(I.uppers)ups(s,c.offset-c.width/2,c.offset+c.width/2)}}
       else if(I.uppers)ups(s,a,b)}));
@@ -4115,6 +4120,11 @@ function rdyPlan(r,end){const T=RTYPES.find(x=>x.id===RDY.type),I=RDY.inc,G=RDY.
 function rdyFrontHit(r,A,B){if(A===B||A.wall===B.wall||A.wall===OPP[B.wall])return null;const eA=A.elev||0,eB=B.elev||0;if(Math.min(eA+A.height,eB+B.height)-Math.max(eA,eB)<0.05)return null;
   const a0=A.offset-A.width/2,a1=A.offset+A.width/2,F=rect(r,A.wall,a0,a1,A.depth-0.01,A.depth+0.12),R=rect(r,B.wall,B.offset-B.width/2,B.offset+B.width/2,0,B.depth);
   if(!(F.x0<R.x1&&R.x0<F.x1&&F.z0<R.z1&&R.z0<F.z1))return null;const ns=A.wall==='N'||A.wall==='S',p=Math.max(a0,ns?R.x0:R.z0),q=Math.min(a1,ns?R.x1:R.z1);return q>p?[p,q]:null}
+/* nothing may stand in front of a window, door or opening on the neighbouring wall (a run carried into a corner used to cover part of the next wall's window) */
+function rdyHitsOpening(r,it){const a=it.offset-it.width/2,b=it.offset+it.width/2,R=rect(r,it.wall,a,b,0,it.depth),e0=it.elev||0,e1=e0+it.height;
+  return SIDES.some(s2=>s2!==it.wall&&openingsFor(r,s2).some(o=>{if(!(o.kind==='window'?Math.min(e1,(o.sill||0)+(o.height||1.2))-Math.max(e0,o.sill||0)>0.02:true))return false;
+    const Q=rect(r,s2,o.offset-o.width/2,o.offset+o.width/2,0,0.08);return R.x0<Q.x1-0.005&&Q.x0<R.x1-0.005&&R.z0<Q.z1-0.005&&Q.z0<R.z1-0.005}))}
+function rdyClearOfWindows(r,s,a,b){return rdySegs(r,s,true).some(([p,q])=>a>=p-0.002&&b<=q+0.002)}
 function rdyBlocked(r,placed,A){return placed.some(B=>!!rdyFrontHit(r,A,B))}
 function rdyCorners(r,placed){const out=[];placed.forEach(A=>{if(A.type!=='cabinet'&&A.type!=='wallUnit'){out.push(A);return}let a0=A.offset-A.width/2,a1=A.offset+A.width/2;const blinds=[];
     placed.forEach(B=>{const h=rdyFrontHit(r,A,B);if(!h)return;const[p,q]=h;if(p<=a0+0.02){const e=Math.min(a1,q+0.05);blinds.push([a0,e]);a0=e}else if(q>=a1-0.02){const e=Math.max(a0,p-0.05);blinds.push([e,a1]);a1=e}});
