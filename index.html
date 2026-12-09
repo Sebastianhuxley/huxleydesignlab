@@ -3251,6 +3251,8 @@ function scribeToSlopes(r,it,g,paint){const SI=slopeInfo(r);if(!SI.length)return
       const cap=new THREE.Mesh(geo,cm);cap.castShadow=cap.receiveShadow=true;cap.userData.cap=true;g.add(cap)})});
   return true}
 function buildDesign(){
+  /* tall pieces never cover a window or door on their own wall: any that do split around it */
+  try{spec.rooms.forEach(r=>{const d=spec.designs[r.id];if(!d||!d.items)return;for(let i=d.items.length-1;i>=0;i--){const n=fitOpenings(r,d,i);if(n&&sel&&sel.room===r.id&&sel.idx>i)sel.idx+=n-1}})}catch(e){}
   const sig=JSON.stringify(spec.rooms.map(r=>{const its=(spec.designs[r.id]||{}).items||[];return[its.flatMap(seatRanges).map(([w,a,b])=>[w,+a.toFixed(2),+b.toFixed(2)]),[...new Set(its.filter(i=>i.type==='panelling').map(i=>i.wall))].sort().join('')]}));
   if(sig!==seatSig){seatSig=sig;if(!building){build();return}}
   if(designGroup){designGroup.traverse(o=>{if(o.isReflector&&o.getRenderTarget)try{o.getRenderTarget().dispose()}catch(e){}});scene.remove(designGroup);disposeAll(designGroup)}MIRN=0;MIRRS=[];designGroup=new THREE.Group();scene.add(designGroup);designLights=[];designGlow=[];panelBits=[];
