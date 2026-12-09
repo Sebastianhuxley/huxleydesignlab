@@ -621,8 +621,15 @@ sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;sun.shadow.normalBias=
 Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:0.5,far:60});
 scene.add(sun,sun.target);
 const key=new THREE.SpotLight(0xfff3e4,0,0,0.95,0.85,1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-0.00025;key.shadow.normalBias=0.006;key.shadow.camera.near=0.3;key.shadow.camera.far=14;scene.add(key,key.target);
-function aimSun(){const r=room(),ev=view.evening,inRoom=r&&view.mode!=='house',SL=MOODV[moodOf()].sl;
-  skyLights.forEach(l=>l.intensity=SL*(inRoom?(l.userData.room===r.id?2.2:0):1.2));
+/* daylight through the windows: a soft, shadow-casting wash from each of the two biggest windows that fades with distance, so the room is bright by the glass and darker away from it */
+const WSPOTS=[0,1].map(()=>{const l=new THREE.SpotLight(0xf3f5fb,0,9,1.2,1,1.7);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-0.0004;l.shadow.normalBias=0.02;l.shadow.radius=8;l.shadow.camera.near=0.4;l.shadow.camera.far=12;scene.add(l,l.target);return l});
+function aimWin(r){const md=moodOf(),k={day:1.75,golden:1.0,dusk:0.25,night:0}[md]||0;WSPOTS.forEach(l=>l.intensity=0);if(!r||!k)return;house&&house.updateMatrixWorld(true);
+  const ws=wins.filter(w=>groupRooms(r).some(q=>q.id===w.r.id)&&w.o.y1-w.o.y0>0.25).sort((a,b)=>b.area-a.area).slice(0,2);
+  ws.forEach((w,i)=>{const u=(w.o.u0+w.o.u1)/2,y=(w.o.y0+w.o.y1)/2,p0=w.g.localToWorld(new THREE.Vector3(u,y,0)),inn=w.g.localToWorld(new THREE.Vector3(u,y,1)).sub(p0).setY(0).normalize(),l=WSPOTS[i];
+    l.position.copy(p0).addScaledVector(inn,-1.1);l.position.y=y+0.9;l.target.position.copy(p0).addScaledVector(inn,1.8);l.target.position.y=0.15;l.target.updateMatrixWorld();
+    l.intensity=k*Math.min(1.25,0.55+w.area*0.28)*(i?0.7:1);l.color.set(md==='golden'?0xffd9b0:0xf3f5fb)})}
+function aimSun(){const r=room(),ev=view.evening,inRoom=r&&view.mode!=='house',SL=MOODV[moodOf()].sl;try{aimWin(inRoom?r:null)}catch(e){}
+  skyLights.forEach(l=>l.intensity=SL*(inRoom?(l.userData.room===r.id?1.3:0):1.2));
   const cam=sun.shadow.camera;
   if(!inRoom){const b=bounds(),a0=Math.atan2(4,-9)+(view.sun.az-24)*Math.PI/180,e=sunElev()*Math.PI/180,D=11.4;sun.position.set(b.cx+Math.cos(a0)*Math.cos(e)*D,Math.sin(e)*D,b.cz+Math.sin(a0)*Math.cos(e)*D);sun.target.position.set(b.cx,0,b.cz);Object.assign(cam,{left:-12,right:12,top:12,bottom:-12});cam.updateProjectionMatrix();return}
   const ws=wins.filter(w=>w.r.id===r.id).sort((a,b)=>b.area-a.area),cx=r.x+r.w/2,cz=r.z+r.d/2;
@@ -646,7 +653,7 @@ const envTex=(()=>{try{const pm=new THREE.PMREMGenerator(renderer),es=new THREE.
   const P=(w,h,x,y,z,rx,ry,c,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),B(c,k));m.position.set(x,y,z);m.rotation.set(rx,ry,0);es.add(m)};
   P(4,2.4,0,0.6,-5.9,0,0,[1,1,1],3.2);P(2.5,2,-5.9,0.4,1,0,Math.PI/2,[1,0.97,0.92],2.2);P(3,1,1.5,2.95,0,Math.PI/2,0,[1,0.95,0.86],4);P(1.2,1.2,-2,2.95,-2,Math.PI/2,0,[1,0.95,0.86],3);P(6,1.4,0,-1.6,5.9,0,Math.PI,[0.85,0.8,0.72],1.2);
   const t=(ENVRT=pm.fromScene(es,0.035)).texture;pm.dispose();return t}catch(e){return null}})();
-const FX={on:(()=>{try{return localStorage.getItem('rts-fx')!=='off'}catch(e){return true}})(),comp:null,ao:null,grade:null,room:[0.4,0.00012,0.003],house:[0.6,0.0001,0.005]};
+const FX={on:(()=>{try{return localStorage.getItem('rts-fx')!=='off'}catch(e){return true}})(),comp:null,ao:null,grade:null,room:[0.75,0.00012,0.006],house:[0.6,0.0001,0.005]};
 const GradeShader={uniforms:{tDiffuse:{value:null},tAO:{value:null},aoK:{value:0.9},res:{value:new THREE.Vector2(1,1)},bloomK:{value:0.12},warm:{value:new THREE.Vector3(1.012,1.0,0.985)},vig:{value:0.16}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:`uniform sampler2D tDiffuse;uniform sampler2D tAO;uniform float aoK;uniform vec2 res;uniform float bloomK;uniform vec3 warm;uniform float vig;varying vec2 vUv;
@@ -1135,8 +1142,8 @@ function bounds(){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;spec.rooms.forEach(r=>{x0=Ma
 function bgCol(){if(document.documentElement.classList.contains('hx'))return '#1f302d';const t=document.documentElement.dataset.theme,dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);return dark?'#262420':'#ddd8cf'}
 /* the mood of the light: daylight, golden hour, dusk (lamps on, blue outside) and night */
 const MOODS=['day','golden','dusk','night'],MOODN={day:'Daylight',golden:'Golden hour',dusk:'Dusk',night:'Night'};
-const MOODV={day:{sun:1.9,sc:0xfff0d8,hemi:0.27,hs:0xfffaf0,hg:0x8c8070,lamp:0,glow:0,sky:0xffffff,exp:1.18,bloom:0.07,warm:[1.012,1.0,0.985],vig:0.16,sl:1},
-  golden:{sun:2.2,sc:0xffa45a,hemi:0.13,hs:0xffd6a8,hg:0x6e5240,lamp:0.2,glow:0.3,sky:0xffc98f,exp:1.04,bloom:0.26,warm:[1.06,1.0,0.91],vig:0.24,sl:0.7},
+const MOODV={day:{sun:1.9,sc:0xfff0d8,hemi:0.11,hs:0xfffaf0,hg:0x8c8070,lamp:0,glow:0,sky:0xffffff,exp:1.24,bloom:0.07,warm:[1.012,1.0,0.985],vig:0.16,sl:1},
+  golden:{sun:2.2,sc:0xffa45a,hemi:0.08,hs:0xffd6a8,hg:0x6e5240,lamp:0.2,glow:0.3,sky:0xffc98f,exp:1.04,bloom:0.26,warm:[1.06,1.0,0.91],vig:0.24,sl:0.7},
   dusk:{sun:0.3,sc:0xff7a45,hemi:0.09,hs:0x8aa0d0,hg:0x3c3440,lamp:0.7,glow:0.9,sky:0x3a5286,exp:1.0,bloom:0.3,warm:[1.05,0.99,0.95],vig:0.28,sl:0.2},
   night:{sun:0,sc:0xfff0d8,hemi:0.06,hs:0xfffaf0,hg:0x8c8070,lamp:0.85,glow:0.9,sky:0x1e2a3c,exp:1.05,bloom:0.28,warm:[1.03,1.0,0.96],vig:0.28,sl:0}};
 function moodOf(){if(!MOODS.includes(view.mood))view.mood=view.evening?'night':'day';return view.mood}
